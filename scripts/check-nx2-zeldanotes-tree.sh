@@ -14,7 +14,10 @@ say() { printf '[check] %s\n' "$1"; }
 err() { printf '[FAIL] %s\n' "$1"; FAIL=1; }
 
 # 1. Shell syntax
-for f in nx2-zeldanotes/files/etc/init.d/nx2-zeldanotes "$SELF_DIR/check-nx2-zeldanotes-tree.sh"; do
+for f in nx2-zeldanotes/files/etc/init.d/nx2-zeldanotes \
+	"$SELF_DIR/check-nx2-zeldanotes-tree.sh" \
+	"$SELF_DIR/check-nx2-zeldanotes-deps.sh" \
+	"$SELF_DIR/install-nx2-zeldanotes-deps.sh"; do
 	[ -f "$f" ] || continue
 	sh -n "$f" || err "sh -n $f"
 done
@@ -75,6 +78,7 @@ say "version consistency OK ($V)"
 for f in Makefile nx2-zeldanotes/Makefile nx2-zeldanotes-atlas/Makefile luci-app-nx2-zeldanotes/Makefile \
 	nx2-zeldanotes/files/etc/config/nx2-zeldanotes nx2-zeldanotes/files/etc/init.d/nx2-zeldanotes \
 	luci-app-nx2-zeldanotes/root/usr/libexec/rpcd/nx2-zeldanotes \
+	"$SELF_DIR/check-nx2-zeldanotes-deps.sh" "$SELF_DIR/install-nx2-zeldanotes-deps.sh" \
 	"$MENU" "$ACL" .github/workflows/build.yml; do
 	if grep -q $'\r' "$f"; then err "CRLF in $f"; fi
 done

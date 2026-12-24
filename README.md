@@ -46,6 +46,37 @@ make build SDK_DIR=/path/to/openwrt-sdk
 
 ## 安装与配置
 
+### 安装前：一键检查并补齐依赖
+
+如果打算在 LuCI 网页端手动上传安装插件本体，先通过 SSH 在路由器上运行：
+
+```sh
+sh scripts/install-nx2-zeldanotes-deps.sh
+```
+
+脚本会自动识别 `opkg`（24.10）/ `apk`（25.12），检查以下外部依赖并**自动安装缺少的包**（含 `Provides` 虚拟包与 ABI 版本化包名兼容，安装后二次复核）：
+
+| 分组 | 依赖包 | 用途 |
+|---|---|---|
+| 核心运行 | `python3`、`python3-sqlite3` | 服务端与 rpcd 后端运行时 |
+| LuCI 管理页 | `luci`、`luci-base`、`rpcd`、`rpcd-mod-luci`、`uci`、`jshn`、`jsonfilter`、`uhttpd` | 网页配置页、RPC 与 UCI 读写 |
+| 网页端装包 | `luci-app-package-manager`（或 `luci-app-opkg`） | 网页端「系统 → 软件包」上传安装 ipk/apk |
+| DNS 映射 | `dnsmasq`（`dnsmasq-full` 通过 Provides 满足） | 无 `switch2-block` 时的 `porter.local` 映射 |
+
+同时做运行态检查（`python3 -c 'import sqlite3'`、`uci`/`nslookup` 命令、dnsmasq/rpcd 状态、6677/6678 端口占用），并提示插件本体是否已安装。
+
+常用参数：
+
+```sh
+sh scripts/install-nx2-zeldanotes-deps.sh --check      # 仅检查，不安装、不刷新源
+sh scripts/install-nx2-zeldanotes-deps.sh --no-update  # 跳过 opkg/apk update
+sh scripts/install-nx2-zeldanotes-deps.sh --with-zh-cn # 额外装 luci-i18n-base-zh-cn（LuCI 中文基础包）
+```
+
+依赖齐备后，在 LuCI「系统 → 软件包 → 上传软件包」手动安装 `nx2-zeldanotes`、`nx2-zeldanotes-atlas`（可选）、`luci-app-nx2-zeldanotes`、`luci-i18n-nx2-zeldanotes-zh-cn`（可选，插件中文界面）。
+
+### 命令行直接安装
+
 ```sh
 opkg install nx2-zeldanotes_*.ipk nx2-zeldanotes-atlas_*.ipk luci-app-nx2-zeldanotes_*.ipk
 opkg install luci-i18n-nx2-zeldanotes-zh-cn_*.ipk   # 可选：简体中文界面
@@ -53,8 +84,10 @@ opkg install luci-i18n-nx2-zeldanotes-zh-cn_*.ipk   # 可选：简体中文界�
 # apk add --allow-untrusted luci-i18n-nx2-zeldanotes-zh-cn-*.apk
 /etc/init.d/nx2-zeldanotes enable
 /etc/init.d/nx2-zeldanotes start
-sh scripts/check-nx2-zeldanotes-deps.sh   # 设备侧依赖与运行态自检
+sh scripts/check-nx2-zeldanotes-deps.sh   # 安装后：含插件本体的依赖与运行态自检
 ```
+
+> 两个脚本分工：`install-nx2-zeldanotes-deps.sh` 用于**安装前**补齐外部依赖并支持自动安装；`check-nx2-zeldanotes-deps.sh` 用于**安装后**连插件本体一起做只读自检。
 
 LuCI：网络 → Zelda Notes（`admin/network/nx2-zeldanotes`），可查看服务状态、DNS 自检、数据库信息、结构化最近日志（时间 / 级别 / 内容，新记录在上，可单独刷新），并编辑配置 / 启停 / 导出或重置数据库。
 
