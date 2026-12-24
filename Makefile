@@ -16,18 +16,13 @@ sync:
 
 build: sync
 	cd "$(SDK_DIR)" && \
+		PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m' && \
+		printf '%s\n' $$PKGS > .config && \
 		make defconfig && \
 		grep -v '^CONFIG_PACKAGE_' .config > .config.min && \
 		grep '^config PACKAGE_' tmp/.config-package.in | sed 's/^config /CONFIG_/; s/$$/=n/' | \
 			grep -v -E '^CONFIG_PACKAGE_(python3|python3-sqlite3|rpcd|luci-base|nx2-zeldanotes|nx2-zeldanotes-atlas|luci-app-nx2-zeldanotes)=n$$' >> .config.min && \
-		printf '%s\n' \
-			CONFIG_PACKAGE_python3=m \
-			CONFIG_PACKAGE_python3-sqlite3=m \
-			CONFIG_PACKAGE_rpcd=y \
-			CONFIG_PACKAGE_luci-base=y \
-			CONFIG_PACKAGE_nx2-zeldanotes=m \
-			CONFIG_PACKAGE_nx2-zeldanotes-atlas=m \
-			CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m >> .config.min && \
+		printf '%s\n' $$PKGS >> .config.min && \
 		mv .config.min .config && \
 		make package/nx2-zeldanotes/compile V=s && \
 		make package/nx2-zeldanotes-atlas/compile V=s && \
