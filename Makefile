@@ -19,12 +19,11 @@ build: sync
 		printf '%s\n' \
 			CONFIG_PACKAGE_python3=m \
 			CONFIG_PACKAGE_python3-sqlite3=m \
-			CONFIG_PACKAGE_rpcd=m \
-			CONFIG_PACKAGE_luci-base=m \
+			CONFIG_PACKAGE_rpcd=y \
+			CONFIG_PACKAGE_luci-base=y \
 			CONFIG_PACKAGE_nx2-zeldanotes=m \
 			CONFIG_PACKAGE_nx2-zeldanotes-atlas=m \
-			CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m >> .config && \
-		make defconfig && \
+			CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m > .config && \
 		make package/nx2-zeldanotes/compile V=s && \
 		make package/nx2-zeldanotes-atlas/compile V=s && \
 		make package/luci-app-nx2-zeldanotes/compile V=s
