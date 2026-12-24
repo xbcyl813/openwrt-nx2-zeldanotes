@@ -1,5 +1,7 @@
 # nx2-zeldanotes — OpenWrt 插件
 
+本项目基于https://github.com/xiangpenpendexiaoye/zelda-notes-offline-nx2 重构，特感谢项目作者 xiangpenpendexiaoye 的出色工作！
+
 把 `zelda-notes-offline-nx2`（塞尔达传说：时之笛 Switch 2 版 Zelda Notes 本地服务端）移植到 OpenWrt 的三包插件。
 
 - **gRPC h2c :6677**：NPLN 明文 13 个 RPC（登录、appconfig、地图心跳、文档、排行榜、上传 URI 等）
