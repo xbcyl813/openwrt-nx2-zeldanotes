@@ -1,0 +1,635 @@
+{
+ "note": "index = defeated_enemy bit index; names/descriptions from the game's ActorMsg/Enemy.msbt (EN/zh-CN); images: ZeldaCollection Hall of Fallen Foes model renders.",
+ "enemies": [
+  {
+   "en": "Iron Knuckles",
+   "en_desc": "Iron Knuckles are monsters fully enclosed\nin sturdy armor. They strike with such\npower that they can demolish entire\npillars in a single blow.",
+   "zh": "两尊铁甲武士",
+   "zh_desc": "身披坚固铠甲的怪物。\n沉重的攻击一下就能打碎柱子。",
+   "img": "/atlas/hall/iron-knuckle.webp"
+  },
+  {
+   "en": "Twinrova",
+   "en_desc": "Twinrova was found deep within the\nSpirit Temple. They are the result of the\nmagical merging of the witches Koume\nand Kotake, Ganondorf's foster parents.",
+   "zh": "双子妖婆",
+   "zh_desc": "守在魂之神殿最深处的魔女。\n加侬多夫的养母——小梅和小竹\n合体后的样子。",
+   "img": "/atlas/hall/twinrova.webp"
+  },
+  {
+   "en": "Armos",
+   "en_desc": "Armos appear at first glance to be stone\nstatues, but they reveal their true form\nwhen they sense danger.",
+   "zh": "阿默斯",
+   "zh_desc": "拟态成石像的怪物。\n察觉到危险就会现出真身。",
+   "img": "/atlas/hall/armos.webp"
+  },
+  {
+   "en": "Anubis",
+   "en_desc": "Anubis are found protecting the Spirit\nTemple. They tend to mimic the\nmovements of those they encounter.",
+   "zh": "阿努比斯",
+   "zh_desc": "守卫魂之神殿的怪物。\n会模仿入侵者的动作。",
+   "img": "/atlas/hall/anubis.webp"
+  },
+  {
+   "en": "Baby Dodongo",
+   "en_desc": "Baby Dodongos are often found living in\nunderground caverns. They have a habit\nof swallowing bombs.",
+   "zh": "多东哥宝宝",
+   "zh_desc": "栖息于洞窟地下的怪物。\n有着吞入炸弹的习性。",
+   "img": "/atlas/hall/baby-dodongo.webp"
+  },
+  {
+   "en": "Bari",
+   "en_desc": "Bari pulse with an electrical current.\nWhen attacked, they will react by\nsplitting into several Biri.",
+   "zh": "啪哩",
+   "zh_desc": "身上总是带着电的怪物。\n受到攻击就会分裂成噼哩。",
+   "img": "/atlas/hall/bari.webp"
+  },
+  {
+   "en": "Beamos",
+   "en_desc": "Beamos have a single, distinctive eye.\nThey are capable of firing a beam from\nthis eye when threatened.",
+   "zh": "彼默斯",
+   "zh_desc": "独眼很有特点的怪物。\n会发射光束击退入侵者。",
+   "img": "/atlas/hall/beamos.webp"
+  },
+  {
+   "en": "Biri",
+   "en_desc": "Biri pulse with an electrical current. Use a\nwooden weapon in order to avoid being\nshocked when striking them.",
+   "zh": "噼哩",
+   "zh_desc": "身上总是带着电的怪物。\n用木制武器攻击就不会触电。",
+   "img": "/atlas/hall/biri.webp"
+  },
+  {
+   "en": "Blue Bubble",
+   "en_desc": "Blue Bubbles are surrounded by blue\nauras. They can't help but approach a\nbomb if they see one.",
+   "zh": "蓝泡泡",
+   "zh_desc": "身缠蓝色气场的骷髅怪物。\n有着看到炸弹就想靠近的习性。",
+   "img": "/atlas/hall/blue-bubble.webp"
+  },
+  {
+   "en": "Green Bubble",
+   "en_desc": "Green Bubbles are surrounded by green\nauras that protect them from damage so\nlong as the aura remains.",
+   "zh": "绿泡泡",
+   "zh_desc": "身缠绿色气场的骷髅怪物。\n只要气场还在，攻击对它就无效。",
+   "img": "/atlas/hall/green-bubble.webp"
+  },
+  {
+   "en": "Green Bubble",
+   "en_desc": "This large Green Bubble lives at the\nbottom of a well. It is fully absorbed\nin improving its flying abilities and\ncompletely ignores its surroundings.",
+   "zh": "绿泡泡",
+   "zh_desc": "住在井底的巨大骷髅怪物。\n完全不顾周围，只在乎磨练飞驰的技术。",
+   "img": "/atlas/hall/green-bubble.webp"
+  },
+  {
+   "en": "Red Bubble",
+   "en_desc": "Red Bubbles are surrounded by a flaming\naura. They are sometimes found lurking\nin lava or in shadows.",
+   "zh": "红泡泡",
+   "zh_desc": "身缠火焰的骷髅怪物。\n有时会从熔岩里或者暗处突然窜出来。",
+   "img": "/atlas/hall/red-bubble.webp"
+  },
+  {
+   "en": "White Bubble",
+   "en_desc": "White Bubbles are surrounded by a white\naura. They tend to spin around, either in\none place or around objects.",
+   "zh": "白泡泡",
+   "zh_desc": "身缠白色气场的骷髅怪物。\n有着没事就爱转圈的习性。",
+   "img": "/atlas/hall/white-bubble.webp"
+  },
+  {
+   "en": "Flying Tile",
+   "en_desc": "Flying Tiles are monsters disguised as\nunassuming floor tiles. They can be easily\ndestroyed if struck.",
+   "zh": "飞天地板",
+   "zh_desc": "拟态成地板砖块的怪物。\n害怕受到冲击，很容易破坏。",
+   "img": "/atlas/hall/flying-tile.webp"
+  },
+  {
+   "en": "Dead Hand",
+   "en_desc": "Dead Hands conceal themselves in the\nshadows. The Lenses of Truth are\ncapable of revealing them, however.",
+   "zh": "死亡之手",
+   "zh_desc": "栖息于黑暗中的怪物。\n用真实眼镜能识破它的位置。",
+   "img": "/atlas/hall/dead-hand.webp"
+  },
+  {
+   "en": "Deku Baba",
+   "en_desc": "Deku Babas pounce on anyone that\ncomes too close. They turn red when\nthey wither away.",
+   "zh": "德库巴巴",
+   "zh_desc": "有人靠近就会攻击的植物型怪物。\n濒临枯萎的衰弱个体会变红。",
+   "img": "/atlas/hall/deku-baba.webp"
+  },
+  {
+   "en": "Dinolfos",
+   "en_desc": "Dinolfos excel at swordplay. They favor\nusing keen and nimble movements\nin battle.",
+   "zh": "恐龙战士",
+   "zh_desc": "擅长剑术的怪物。\n会用敏捷的动作戏弄对手。",
+   "img": "/atlas/hall/dinolfos.webp"
+  },
+  {
+   "en": "Dodongo",
+   "en_desc": "Dodongos possess scales as solid as steel.\nThey are often found wandering in\nunderground caverns.",
+   "zh": "多东哥",
+   "zh_desc": "鳞片如钢铁般坚硬的怪物。\n常在洞窟中徘徊。",
+   "img": "/atlas/hall/dodongo.webp"
+  },
+  {
+   "en": "Barinade",
+   "en_desc": "Barinade was set loose within Lord\nJabu-Jabu as yet another part of\nGanondorf's plans.",
+   "zh": "啪哩内德",
+   "zh_desc": "被加侬多夫放置在\n加卜加卜大人体内的怪物。",
+   "img": "/atlas/hall/barinade.webp"
+  },
+  {
+   "en": "Bongo Bongo",
+   "en_desc": "Bongo Bongo was a monster sealed in\nthe bottom of the well. Freezing its\nhands hindered its ability to bang out\na tune.",
+   "zh": "崩鼓崩鼓",
+   "zh_desc": "被封印在井底的黑暗怪物。\n指尖要是受冻，就会难以正常演奏。",
+   "img": "/atlas/hall/bongo-bongo.webp"
+  },
+  {
+   "en": "King Dodongo",
+   "en_desc": "King Dodongo was driven into a savage\nfury in Dodongo Cavern as part of\nGanondorf's plans.",
+   "zh": "多东哥王",
+   "zh_desc": "栖息于多东哥洞窟内的怪物，\n因加侬多夫而变得狂暴。",
+   "img": "/atlas/hall/king-dodongo.webp"
+  },
+  {
+   "en": "Ganon",
+   "en_desc": "Ganondorf took on this form when the\nstrength of the Triforce of Power raged\nout of control.",
+   "zh": "加侬",
+   "zh_desc": "加侬多夫因为力量三角神力失控\n而变身成的样子。",
+   "img": "/atlas/hall/ganon.webp"
+  },
+  {
+   "en": "Ganondorf",
+   "en_desc": "Only one male Gerudo is born every 100\nyears, and Ganondorf was that Gerudo.\nHe led the Gerudo people, but he\naspired to claim all of Hyrule.",
+   "zh": "加侬多夫",
+   "zh_desc": "百年一遇的男性格鲁德族。\n本是格鲁德族之王，\n如今企图支配整个海拉鲁。",
+   "img": "/atlas/hall/ganondorf.webp"
+  },
+  {
+   "en": "Gohma",
+   "en_desc": "Gohma lurked within the Deku Tree\nas part of Ganondorf's plans.",
+   "zh": "哥马",
+   "zh_desc": "被加侬多夫放置在\n德库树体内的怪物。",
+   "img": "/atlas/hall/gohma.webp"
+  },
+  {
+   "en": "Kotake",
+   "en_desc": "One of the twin witches who raised Ganondorf. Along with her sister Koume, she guards the Spirit Temple.",
+   "zh": "小竹",
+   "zh_desc": "养育加侬多夫的双子魔女之一。\n与小梅一起守护魂之神殿。",
+   "img": "/atlas/hall/twinrova.webp"
+  },
+  {
+   "en": "Koume",
+   "en_desc": "One of the twin witches who raised Ganondorf. Along with her sister Kotake, she guards the Spirit Temple.",
+   "zh": "小梅",
+   "zh_desc": "养育加侬多夫的双子魔女之一。\n与小竹一起守护魂之神殿。",
+   "img": "/atlas/hall/twinrova.webp"
+  },
+  {
+   "en": "Morpha",
+   "en_desc": "Morpha hid beneath the surface in the\ndeepest parts of the Water Temple. Its\nliquid tentacles are vulnerable to heat.",
+   "zh": "魔发",
+   "zh_desc": "守在水之神殿最深处的怪物。\n由水组成的触手害怕高温。",
+   "img": "/atlas/hall/morpha.webp"
+  },
+  {
+   "en": "Phantom Ganon",
+   "en_desc": "Phantom Ganon was an evil spirit\nbrought forth by Ganondorf and set\nto haunt the deepest recesses of the\nForest Temple.",
+   "zh": "幻影加侬",
+   "zh_desc": "守在森之神殿最深处，\n由加侬多夫创造出的恶灵。",
+   "img": "/atlas/hall/phantom-ganon.webp"
+  },
+  {
+   "en": "Twinrova",
+   "en_desc": "Twinrova was found deep within the\nSpirit Temple. They are the result of the\nmagical merging of the witches Koume\nand Kotake, Ganondorf's foster parents.",
+   "zh": "双子妖婆",
+   "zh_desc": "守在魂之神殿最深处的魔女。\n加侬多夫的养母——小梅和小竹\n合体后的样子。",
+   "img": "/atlas/hall/twinrova.webp"
+  },
+  {
+   "en": "Volvagia",
+   "en_desc": "Volvagia prowled within the deepest\nrecesses of the Fire Temple. It has\ndangerous fire breath that can be\nsuppressed if its mouth is frozen over.",
+   "zh": "瓦尔巴基亚",
+   "zh_desc": "守在火之神殿最深处的龙。\n脸要是被寒气冻住就会没法喷火。",
+   "img": "/atlas/hall/volvagia.webp"
+  },
+  {
+   "en": "Floormaster",
+   "en_desc": "Floormasters appear in the shape of\nlarge, red hands. They will split apart\nwhen attacked.",
+   "zh": "地魔手",
+   "zh_desc": "形状像是红色大手的怪物。\n受到攻击会分裂。",
+   "img": "/atlas/hall/floormaster.webp"
+  },
+  {
+   "en": "Flying Pot",
+   "en_desc": "Flying Pots are monsters disguised as\nnondescript pots. They can be easily\ndestroyed if struck.",
+   "zh": "飞天壶",
+   "zh_desc": "拟态成各种壶的怪物。\n害怕冲击，很容易破坏。",
+   "img": "/atlas/hall/flying-pot.webp"
+  },
+  {
+   "en": "Freezard",
+   "en_desc": "Freezards are monsters made entirely of\nice. If they are exposed to heat, they will\nmelt until there is nothing left.",
+   "zh": "弗里扎德",
+   "zh_desc": "全身由冰组成的怪物。\n在高温下会融化到一点都不剩。",
+   "img": "/atlas/hall/freezard.webp"
+  },
+  {
+   "en": "Gibdo",
+   "en_desc": "Gibdos are bandaged corpses that have\nbeen brought back to life. They mistake\nslow-moving things for allies, and the\nSun's Song will freeze them in place.",
+   "zh": "吉波得",
+   "zh_desc": "身体包裹着白色绷带的死者。\n会把缓慢移动的物体当成同类。\n太阳之歌能让它无法动弹。",
+   "img": "/atlas/hall/gibdo.webp"
+  },
+  {
+   "en": "Gohma Egg",
+   "en_desc": "An egg laid by Gohma. If it is left alone, a Gohma Larva will hatch from it.",
+   "zh": "哥马的卵",
+   "zh_desc": "哥马产下的卵。\n放着不管就会孵化出哥马幼体。",
+   "img": "/atlas/hall/gohma-larva.webp"
+  },
+  {
+   "en": "Gohma Larva",
+   "en_desc": "A newly born form of Gohma. The\neggs these emerge from are extremely\nvulnerable to impacts and can be\neasily broken.",
+   "zh": "哥马幼体",
+   "zh_desc": "刚出生的哥马幼体。\n卵很脆弱，轻易就能打碎。",
+   "img": "/atlas/hall/gohma-larva.webp"
+  },
+  {
+   "en": "Guay",
+   "en_desc": "Guays tend to fly in circles up in the air,\nand they will also form packs to attack\ntheir prey.",
+   "zh": "呱艾鸟",
+   "zh_desc": "盘旋在空中的怪物。\n有时也会成群攻击猎物。",
+   "img": "/atlas/hall/guay.webp"
+  },
+  {
+   "en": "Iron Knuckle",
+   "en_desc": "Iron Knuckles are monsters fully enclosed\nin sturdy armor. They strike with such\npower that they can demolish entire\npillars in a single blow.",
+   "zh": "铁甲武士",
+   "zh_desc": "身披坚固铠甲的怪物。\n沉重的攻击一下就能打碎柱子。",
+   "img": "/atlas/hall/iron-knuckle.webp"
+  },
+  {
+   "en": "Iron Knuckle",
+   "en_desc": "Iron Knuckles are monsters fully enclosed\nin sturdy armor. This armor is incredibly\nheavy and prevents them from\nmoving quickly.",
+   "zh": "铁甲武士",
+   "zh_desc": "身披坚固铠甲的怪物。\n因为铠甲很重，无法快速行动。",
+   "img": "/atlas/hall/iron-knuckle.webp"
+  },
+  {
+   "en": "Iron Knuckle",
+   "en_desc": "Iron Knuckles are monsters fully enclosed\nin sturdy armor. They strike with such\npower that they can demolish entire\npillars in a single blow.",
+   "zh": "铁甲武士",
+   "zh_desc": "身披坚固铠甲的怪物。\n沉重的攻击一下就能打碎柱子。",
+   "img": "/atlas/hall/iron-knuckle.webp"
+  },
+  {
+   "en": "Keese",
+   "en_desc": "Keese prefer to lurk in dark places.\nThey transform into Fire Keese when\nenveloped in flame, and they show a\ncertain fondness for skeletal creatures.",
+   "zh": "蝙蝠",
+   "zh_desc": "盘踞在暗处的怪物。\n披上火焰就会变成火蝙蝠。\n其实和骷髅怪物关系很好。",
+   "img": "/atlas/hall/keese.webp"
+  },
+  {
+   "en": "Fire Keese",
+   "en_desc": "Fire Keese are Keese that have been\nenveloped in flame. If the fire is put\nout, they will return to normal.",
+   "zh": "火蝙蝠",
+   "zh_desc": "蝙蝠披上了火焰的样子。\n火焰消失就会变回普通蝙蝠。",
+   "img": "/atlas/hall/fire-keese.webp"
+  },
+  {
+   "en": "Ice Keese",
+   "en_desc": "Ice Keese are Keese that have been\nenveloped in frost. A simple touch from\none of these can freeze someone solid.",
+   "zh": "冰蝙蝠",
+   "zh_desc": "蝙蝠披上了寒气的样子。\n碰到它就会冻住。",
+   "img": "/atlas/hall/ice-keese.webp"
+  },
+  {
+   "en": "Leever",
+   "en_desc": "Leevers like to glide across the desert, but\nthey are only able to move about freely\nwhen crossing over sand.",
+   "zh": "利巴",
+   "zh_desc": "在沙漠里滑行的怪物。\n只能在沙子上面自由活动。",
+   "img": "/atlas/hall/leever.webp"
+  },
+  {
+   "en": "Leever",
+   "en_desc": "This Leever leads a seemingly limitless\ngroup of others of its kind, which it\nsummons in battle to attack its foe.",
+   "zh": "利巴",
+   "zh_desc": "统御利巴们的首领。\n能无止境地召唤利巴战斗。",
+   "img": "/atlas/hall/leever.webp"
+  },
+  {
+   "en": "Like Like",
+   "en_desc": "Like Likes will eat practically anything and\neverything so long as it gets close enough\nto their gaping mouths.",
+   "zh": "莱克莱克",
+   "zh_desc": "一张大嘴什么都能吞下的怪物。\n敢靠近它就会被整个吞进嘴里。",
+   "img": "/atlas/hall/like-like.webp"
+  },
+  {
+   "en": "Big Octo",
+   "en_desc": "Big Octo made its home inside the body\nof Lord Jabu-Jabu. It carried a large\nseashell on its back.",
+   "zh": "大八爪怪",
+   "zh_desc": "盘踞在加卜加卜大人体内，\n背着巨大贝壳的怪物。",
+   "img": "/atlas/hall/big-octo.webp"
+  },
+  {
+   "en": "Dark Link",
+   "en_desc": "Dark Link was a shadowy monster that\nbore a strong resemblance to Link. It\nmimicked both his blade and his martial\ntechniques in battle.",
+   "zh": "黑暗林克",
+   "zh_desc": "外形和林克几乎完全一样的影子怪物。\n剑术和体术都能模仿。",
+   "img": "/atlas/hall/dark-link.webp"
+  },
+  {
+   "en": "Flare Dancer",
+   "en_desc": "The Flare Dancer was a monster clad\nin blazing garments that fought in a way\nthat resembled dancing. Its true form\nwas small and nimble.",
+   "zh": "火舞者",
+   "zh_desc": "披着火衣，战斗的样子仿佛在跳舞的怪物。\n真身非常矮小灵活。",
+   "img": "/atlas/hall/flare-dancer.webp"
+  },
+  {
+   "en": "Gerudo Thief",
+   "en_desc": "A Gerudo thief that served as a guard\nwithin Gerudo Fortress. She carried two\nblades and was extremely dangerous\nin battle.",
+   "zh": "格鲁德盗贼",
+   "zh_desc": "用二刀流战斗的格鲁德要塞守卫。\n擅长使用必杀旋转剑舞。",
+   "img": "/atlas/hall/gerudo-thief.webp"
+  },
+  {
+   "en": "Iron Knuckle",
+   "en_desc": "Beneath this Iron Knuckle's armor was\nthe magically controlled Nabooru. Like\nall other Iron Knuckles, even a single\nstrike from her could be devastating.",
+   "zh": "铁甲武士",
+   "zh_desc": "真面目是被控制的娜波露。\n会用沉重的攻击粉碎对手。",
+   "img": "/atlas/hall/iron-knuckle.webp"
+  },
+  {
+   "en": "Lizalfos",
+   "en_desc": "Lizalfos prefer to fight using a sword, and\nthey often come at their opponents with\nreckless abandon.",
+   "zh": "蜥蜴战士",
+   "zh_desc": "带着剑的怪物。\n挥剑时不顾一切。",
+   "img": "/atlas/hall/lizalfos.webp"
+  },
+  {
+   "en": "Meg, First Born",
+   "en_desc": "The oldest of the four sisters who\nhaunted the Forest Temple. Though\nshe could create copies of herself, the\noriginal always gave herself away.",
+   "zh": "大姐梅格",
+   "zh_desc": "盘踞在森之神殿，四姐妹中的大姐。\n分身和真身有一点差异。",
+   "img": "/atlas/hall/meg.webp"
+  },
+  {
+   "en": "Moblin",
+   "en_desc": "Moblins stand guard over the Sacred\nGrove. Both their heads and their backs\nare vulnerable to damage.",
+   "zh": "莫力布林",
+   "zh_desc": "监视森之圣域的怪物。\n除了几乎光着的后背外，头部也是弱点。",
+   "img": "/atlas/hall/moblin.webp"
+  },
+  {
+   "en": "Great Moblin",
+   "en_desc": "The Great Moblin blocks the way in the\nSacred Grove. It carries a massive club\nand takes great pride in its strength.",
+   "zh": "首领布林",
+   "zh_desc": "监视森之圣域的怪物。\n挥舞巨型棍棒，力大无比。",
+   "img": "/atlas/hall/great-moblin.webp"
+  },
+  {
+   "en": "Octorok",
+   "en_desc": "Octoroks tend to lurk in shallow waters\nand spit clumps of mud at anyone who\ncomes too close.",
+   "zh": "八爪投石怪",
+   "zh_desc": "栖息于水边的怪物。\n会吐出泥块击退靠近之人。",
+   "img": "/atlas/hall/octorok.webp"
+  },
+  {
+   "en": "Peahat",
+   "en_desc": "Peahats live throughout Hyrule Field and\nbecome active during the day.",
+   "zh": "匹哈特",
+   "zh_desc": "栖息于海拉鲁平原的植物型怪物。\n主要在白天活动。",
+   "img": "/atlas/hall/peahat.webp"
+  },
+  {
+   "en": "Peahat Larva",
+   "en_desc": "Peahat Larvae are an immature form of\nPeahats, but they will still chase their\nprey with single-minded determination.",
+   "zh": "匹哈特幼体",
+   "zh_desc": "匹哈特生下的幼体。\n追人的时候无比专注。",
+   "img": "/atlas/hall/peahat-larva.webp"
+  },
+  {
+   "en": "Poe",
+   "en_desc": "Poes are ghosts with some lingering\nworldly attachments preventing them\nfrom eternal rest. They can be found\nroaming the Kakariko Village graveyard.",
+   "zh": "魄",
+   "zh_desc": "因为对人世还有留恋而无法安息的幽灵。\n在卡卡利科村的墓地里徘徊。",
+   "img": "/atlas/hall/poe.webp"
+  },
+  {
+   "en": "Amy, Fourth Born",
+   "en_desc": "The youngest of the four sisters who\nhaunted the Forest Temple. She had\nadorable round eyes that were\nparticularly charming.",
+   "zh": "小妹艾美",
+   "zh_desc": "盘踞在森之神殿，四姐妹中的小妹。\n圆滚滚的眼睛是其魅力所在。",
+   "img": "/atlas/hall/amy-fourth-born.webp"
+  },
+  {
+   "en": "Beth, Third Born",
+   "en_desc": "The second youngest of the four sisters\nwho haunted the Forest Temple. Her\neyes had a cute, drowsy look to them.",
+   "zh": "三姐贝丝",
+   "zh_desc": "盘踞在森之神殿，四姐妹中的三姐。\n好像没睡醒的眼睛是其魅力所在。",
+   "img": "/atlas/hall/beth-third-born.webp"
+  },
+  {
+   "en": "Big Poe",
+   "en_desc": "These large poes can be found in Hyrule\nField. A suspicious-looking lantern will\ngive them away.",
+   "zh": "大魄",
+   "zh_desc": "海拉鲁平原的大幽灵。\n诡异的油灯是它所在的信号。",
+   "img": "/atlas/hall/big-poe.webp"
+  },
+  {
+   "en": "Flat the Younger",
+   "en_desc": "Flat is the younger of two composer\nbrothers who served the royal family of\nHyrule. Despite becoming a ghost, he is\nstill bullied by his older brother.",
+   "zh": "弗赖特",
+   "zh_desc": "效忠海拉鲁王族的音乐家，兄弟中的弟弟。\n哪怕变成幽灵，还是要被哥哥敲打。",
+   "img": "/atlas/hall/flat-the-younger.webp"
+  },
+  {
+   "en": "Poe",
+   "en_desc": "Poes are ghosts with some lingering\nworldly attachments preventing them\nfrom eternal rest. It is possible to drink\ntheir souls.",
+   "zh": "魄",
+   "zh_desc": "因为对人世还有留恋而无法安息的幽灵。\n魄的灵魂可以吃。",
+   "img": "/atlas/hall/poe.webp"
+  },
+  {
+   "en": "Jo, Second Born",
+   "en_desc": "The second oldest of the four sisters who\nhaunted the Forest Temple. She had an\nintense-yet-enchanting gaze.",
+   "zh": "二姐乔儿",
+   "zh_desc": "盘踞在森之神殿，四姐妹中的二姐。\n坚定的眼神是其魅力所在。",
+   "img": "/atlas/hall/jo-second-born.webp"
+  },
+  {
+   "en": "Sharp the Elder",
+   "en_desc": "Sharp is the older of two composer\nbrothers who served the royal family of\nHyrule. Even in death, he remains loyal to\nthe royal family.",
+   "zh": "夏谱",
+   "zh_desc": "效忠海拉鲁王族的音乐家，兄弟中的哥哥。\n哪怕变成幽灵，也没有忘记对王族的忠心。",
+   "img": "/atlas/hall/sharp-the-elder.webp"
+  },
+  {
+   "en": "ReDead",
+   "en_desc": "ReDead are walking corpses with masks\non their faces. They will mourn for fallen\ncomrades, and the Sun's Song will freeze\nthem in place.",
+   "zh": "死亡僵尸",
+   "zh_desc": "戴着面具的活死人。\n有着重情的一面，会为倒下的同类悲伤。\n太阳之歌能让它无法动弹。",
+   "img": "/atlas/hall/redead.webp"
+  },
+  {
+   "en": "Business Scrub",
+   "en_desc": "The Business Scrub is a commerce-\nloving creature. It often has valuable\nitems for sale.",
+   "zh": "小贩果",
+   "zh_desc": "爱做生意的植物类怪物。\n有时也卖贵重道具。",
+   "img": "/atlas/hall/business-scrub.webp"
+  },
+  {
+   "en": "Deku Scrub",
+   "en_desc": "Deku Scrubs love to chat. When forced\nto surrender, they will spill all kinds of\ninteresting secrets.",
+   "zh": "德库果",
+   "zh_desc": "爱说话的植物类怪物。\n投降以后会抖出各种信息。",
+   "img": "/atlas/hall/deku-scrub.webp"
+  },
+  {
+   "en": "Mad Scrub",
+   "en_desc": "Mad Scrubs are another kind of Deku\nScrub—ones with strong wills and\nsimmering anger that lets them fire\nthree shots in quick succession.",
+   "zh": "愤怒果",
+   "zh_desc": "很要强的植物类怪物。\n擅长灌注了怒气的三连射。",
+   "img": "/atlas/hall/mad-scrub.webp"
+  },
+  {
+   "en": "Shabom",
+   "en_desc": "Shaboms look very much like bubbles.\nThey tend to float about, often getting\nin the way of others.",
+   "zh": "肥皂泡弹",
+   "zh_desc": "看上去像泡泡的怪物。\n会飘在空中阻挡去路。",
+   "img": "/atlas/hall/shabom.webp"
+  },
+  {
+   "en": "Shell Blade",
+   "en_desc": "Shell Blades have thick, sharp edges\nto their seashells. This allows them to\ndeflect most attacks while also being\ndangerous to touch.",
+   "zh": "贝壳刀",
+   "zh_desc": "长满尖刺的贝类怪物。\n结实的贝壳能防御大多数攻击。",
+   "img": "/atlas/hall/shell-blade.webp"
+  },
+  {
+   "en": "Skull Kid",
+   "en_desc": "Skull Kids live in the Lost Woods and love\nto cause mischief. This is the ultimate\nfate of children who lose their way in\nthat confusing forest.",
+   "zh": "骷髅小子",
+   "zh_desc": "住在迷途森林里，喜欢恶作剧。\n是误入森林的孩子最后变成的模样。",
+   "img": "/atlas/hall/skull-kid.webp"
+  },
+  {
+   "en": "Skulltula",
+   "en_desc": "Skulltulas resemble large spiders. Their\nsturdy-looking armored bodies are\nvulnerable to fire.",
+   "zh": "骷髅蜘蛛",
+   "zh_desc": "看上去像是大蜘蛛的怪物。\n后背看似坚固，其实害怕火焰。",
+   "img": "/atlas/hall/skulltula.webp"
+  },
+  {
+   "en": "Gold Skulltula",
+   "en_desc": "Gold Skulltulas are similar to other\nSkulltulas except they drop a token when\ndefeated. If you hear a rustling sound,\none may be nearby.",
+   "zh": "黄金骷髅蜘蛛",
+   "zh_desc": "打倒后会掉落“讨伐证明”的骷髅蜘蛛。\n听到沙沙声，就代表它在附近。",
+   "img": "/atlas/hall/gold-skulltula.webp"
+  },
+  {
+   "en": "Skullwalltula",
+   "en_desc": "Skullwalltulas look like small spiders.\nThey can be easily knocked down if\nthe ground around them shakes.",
+   "zh": "骷髅攀墙蜘蛛",
+   "zh_desc": "看上去像是小蜘蛛的怪物。\n害怕震动，地面摇晃就会掉下来。",
+   "img": "/atlas/hall/skullwalltula.webp"
+  },
+  {
+   "en": "Spike",
+   "en_desc": "Spikes like to roll around and use their\nspines to attack. Once moving, they can\nhave trouble turning if they pick up too\nmuch speed.",
+   "zh": "尖刺球",
+   "zh_desc": "会长刺滚动的怪物。\n速度太快就没法灵活转向。",
+   "img": "/atlas/hall/spike.webp"
+  },
+  {
+   "en": "Stalchild",
+   "en_desc": "Stalchildren are skeletal monsters that\nemerge from out of the ground. Rumor\nhas it they will remain hidden if someone\nappears cute enough.",
+   "zh": "骷髅宝宝",
+   "zh_desc": "会从地底钻出来的骷髅怪物。\n有传闻称，只要打扮得可爱它就不会出现。",
+   "img": "/atlas/hall/stalchild.webp"
+  },
+  {
+   "en": "Stalfos",
+   "en_desc": "These Stalfos are armed with weapons\nand armor. They fight with masterful\nswordplay and solid defensive skill.",
+   "zh": "骷髅战士",
+   "zh_desc": "装备了武具的骷髅怪物。\n靠铜墙铁壁的防守和自傲的剑技战斗。",
+   "img": "/atlas/hall/stalfos.webp"
+  },
+  {
+   "en": "Stalfos",
+   "en_desc": "Stalfos lurk within the forest. This is the\nultimate fate of adults who disappear in\nthe Lost Woods.",
+   "zh": "骷髅战士",
+   "zh_desc": "潜伏于森林深处的骷髅怪物。\n是误入森林的大人最后变成的模样。",
+   "img": "/atlas/hall/stalfos.webp"
+  },
+  {
+   "en": "Stinger",
+   "en_desc": "Stingers lurk underwater or sometimes\nwithin host creatures. When their prey\ndraws near, they'll spring into action.",
+   "zh": "史汀加",
+   "zh_desc": "潜伏于水中或者宿主体内的怪物。\n猎物靠近就会冲出来发动攻击。",
+   "img": "/atlas/hall/stinger.webp"
+  },
+  {
+   "en": "Tailpasaran",
+   "en_desc": "Tailpasarans emit electricity from their\nbodies. They are able to move freely\nthroughout creatures they infest.",
+   "zh": "长尾帕萨朗",
+   "zh_desc": "身上带电的怪物。\n能在宿主体内自由移动。",
+   "img": "/atlas/hall/tailpasaran.webp"
+  },
+  {
+   "en": "Blue Tektite",
+   "en_desc": "Blue Tektites hide inside their thin outer\nshells. They use their long legs to quickly\nmove along the water's surface.",
+   "zh": "蓝玻石虫",
+   "zh_desc": "将身体藏在薄薄外壳里的怪物。\n在水面上也能用长长的腿弹跳移动。",
+   "img": "/atlas/hall/blue-tektite.webp"
+  },
+  {
+   "en": "Red Tektite",
+   "en_desc": "Red Tektites hide inside their thin outer\nshells. They use their long legs to quickly\nmove across the ground.",
+   "zh": "红玻石虫",
+   "zh_desc": "将身体藏在薄薄外壳里的怪物。\n能用长长的腿在地面上弹跳移动。",
+   "img": "/atlas/hall/red-tektite.webp"
+  },
+  {
+   "en": "Torch Slug",
+   "en_desc": "Torch Slugs have blazing fires burning on\ntheir backs. If their flames are\nextinguished, they will hurriedly flee.",
+   "zh": "火炬蛞蝓",
+   "zh_desc": "背上着火的软体怪物。\n火要是灭了就会匆忙逃跑。",
+   "img": "/atlas/hall/torch-slug.webp"
+  },
+  {
+   "en": "False Door",
+   "en_desc": "False Doors are monsters that have\ndisguised themselves as unassuming\ndoors. They give themselves away when\nthey get impatient and shift around.",
+   "zh": "假门",
+   "zh_desc": "拟态成门的怪物。\n有时也会等不及就动起来。",
+   "img": "/atlas/hall/false-door.webp"
+  },
+  {
+   "en": "False Door",
+   "en_desc": "False Doors are monsters that have\ndisguised themselves as unassuming\ndoors. Their design sets them apart from\nsimilar creatures in the Fire Temple.",
+   "zh": "假门",
+   "zh_desc": "拟态成门的怪物。\n相比火之神殿的同种，设计上有些差异。",
+   "img": "/atlas/hall/false-door.webp"
+  },
+  {
+   "en": "Wallmaster",
+   "en_desc": "Wallmasters look like large green hands.\nIf they catch hold of something, they will\ncast it out of the area.",
+   "zh": "天魔手",
+   "zh_desc": "形状像是绿色大手的怪物。\n会把抓住的人驱赶出去。",
+   "img": "/atlas/hall/wallmaster.webp"
+  },
+  {
+   "en": "Wolfos",
+   "en_desc": "Wolfos excel at fighting with their sharp\nclaws, which they can use both to attack\ntheir prey and to block any attempts to\nstrike back.",
+   "zh": "野狼战士",
+   "zh_desc": "擅长用爪子战斗的怪物。\n引以为傲的爪子也能用来防御攻击。",
+   "img": "/atlas/hall/wolfos.webp"
+  },
+  {
+   "en": "White Wolfos",
+   "en_desc": "White Wolfos attack using claws covered\nin frost. If their attacks hit, they'll freeze\ntheir prey in place.",
+   "zh": "白狼战士",
+   "zh_desc": "用附着寒气的爪子战斗的怪物。\n爪子的攻击能冻住对手。",
+   "img": "/atlas/hall/white-wolfos.webp"
+  }
+ ]
+}

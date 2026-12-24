@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""rpcd backend for luci-app-nx2-zeldanotes (single UCI authority)."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, "/usr/lib/nx2-zeldanotes")
+import uci_config
+
+CONF = "/etc/config/nx2-zeldanotes"
+BACKUP = CONF + ".luci-backup"
+BACKUP_DIR = "/tmp"
+INIT = "/etc/init.d/nx2-zeldanotes"
+PIDFILE = "/var/run/nx2-zeldanotes.pid"
+
+# key -> (type, range_or_choices)
+FIELDS = {
+    "enabled": ("bool", None),
+    "listen_addr": ("ip", None),
+    "advertise_host": ("host", None),
+    "grpc_port": ("port", (1024, 65535)),
+    "http_port": ("port", (1024, 65535)),
+    "data_dir": ("path", None),
+    "max_msg_mb": ("int", (1, 64)),
+    "upload_scheme": ("choice", ("https", "http")),
+}
+
+
+def run(cmd, timeout=5):
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           text=True, errors="replace", timeout=timeout)
+        return p.stdout.strip()
+    except Exception as e:
+        return "error: %s" % e
+
+
+def _cmdline_matches(p):
+    """Verify a PID really belongs to our server (guards against stale pidfiles)."""
+    try:
+        with open("/proc/%s/cmdline" % p, "rb") as f:
+            return b"nx2-zeldanotes-server" in f.read()
+    except OSError:
+        return False
+
+
+def pid():
+    # procd pidfile is authoritative: busybox pidof can struggle with the
+    # 15-char comm truncation of "nx2-zeldanotes-server" (21 chars).
+    try:
+        with open(PIDFILE, encoding="utf-8") as f:
+            p = f.read().strip()
+        if p.isdigit() and _cmdline_matches(p):
+            return p
+    except OSError:
+        pass
+    out = run(["pidof", "nx2-zeldanotes-server"])
+    for tok in out.split():
+        if tok.isdigit() and _cmdline_matches(tok):
+            return tok
+    return ""
+
+
+def read_log(n=60):
+    out = run(["logread", "-e", "nx2-zeldanotes-server"])
+    lines = [x for x in out.splitlines() if x.strip()]
+    return lines[-n:]
+
+
+def dns_check(cfg):
+    target = cfg["listen_addr"]
+    if target == "0.0.0.0":
+        target = "127.0.0.1"
+    out = run(["nslookup", "porter.local", target])
+    ips = []
+    for line in out.splitlines():
+        if "Address" in line and ":" in line:
+            tail = line.split(":", 1)[1].strip()
+            if tail and tail[0].isdigit():
+                ips.append(tail.split()[0])
+    return {"ok": bool(ips), "answers": ips, "raw": out[-600:],
+            "hint": "Add 'list spoof_domain porter.local' to luci-app-switch2-block if missing."}
+
+
+def db_info(cfg):
+    url = "http://127.0.0.1:%d/api/db" % int(cfg["http_port"])
+    try:
+        with urllib.request.urlopen(url, timeout=2) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def get(args=None):
+    cfg = uci_config.load(CONF)
+    return {
+        "config": cfg,
+        "running": bool(pid()),
+        "pid": pid(),
+        "dns": dns_check(cfg),
+        "db": db_info(cfg),
+        "log": read_log(40),
+    }
+
+
+def validate_updates(updates):
+    clean = {}
+    for k, v in updates.items():
+        if k not in FIELDS:
+            raise ValueError("unknown option: %s" % k)
+        kind, spec = FIELDS[k]
+        if kind == "bool":
+            v = 1 if str(v) in ("1", "true", "on", "True") else 0
+        elif kind == "int" or kind == "port":
+            v = int(v)
+            if spec and not (spec[0] <= v <= spec[1]):
+                raise ValueError("%s out of range" % k)
+        elif kind == "choice":
+            if v not in spec:
+                raise ValueError("invalid %s" % k)
+        elif kind == "ip":
+            parts = str(v).split(".")
+            if len(parts) != 4 or any(not p.isdigit() or not (0 <= int(p) <= 255) for p in parts):
+                raise ValueError("invalid IPv4 address")
+        elif kind == "host":
+            v = str(v).strip()
+            if len(v) > 128 or any(c in v for c in " \t\r\n/\"'"):
+                raise ValueError("invalid hostname")
+        elif kind == "path":
+            v = str(v).strip()
+            if not v.startswith("/") or ".." in v or len(v) > 128:
+                raise ValueError("invalid path")
+        clean[k] = v
+    if "grpc_port" in clean and "http_port" in clean and clean["grpc_port"] == clean["http_port"]:
+        raise ValueError("grpc_port and http_port must differ")
+    return clean
+
+
+def render_uci(cfg):
+    lines = ["config service 'main'"]
+    for k in FIELDS:
+        lines.append("\toption %s '%s'" % (k, cfg[k]))
+    return "\n".join(lines) + "\n"
+
+
+def set_cfg(args):
+    updates = args.get("values") or {}
+    if not isinstance(updates, dict):
+        raise ValueError("values must be an object")
+    clean = validate_updates(updates)
+    cur = uci_config.load(CONF)
+    cur.update(clean)
+    if cur["grpc_port"] == cur["http_port"]:
+        raise ValueError("grpc_port and http_port must differ")
+    tmp = CONF + ".candidate"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(render_uci(cur))
+    parsed = uci_config.load(tmp)
+    for k in FIELDS:
+        if str(parsed[k]) != str(cur[k]):
+            raise ValueError("UCI roundtrip mismatch on %s" % k)
+    if os.path.exists(CONF):
+        shutil.copy2(CONF, BACKUP)
+    os.replace(tmp, CONF)
+    if int(args.get("apply", 1)):
+        run([INIT, "restart"])
+    return {"ok": True, "config": cur}
+
+
+def action(args):
+    op = str(args.get("op") or "")
+    cfg = uci_config.load(CONF)
+    data_dir = cfg["data_dir"]
+    db = os.path.join(data_dir, "zeldanotes.db")
+    if op in ("start", "stop", "restart"):
+        out = run([INIT, op])
+        return {"ok": True, "op": op, "output": out}
+    if op == "export_db":
+        if not os.path.isfile(db):
+            return {"ok": False, "error": "database not found"}
+        ts = int(time.time())
+        files = []
+        # In WAL mode the -wal/-shm files hold the latest transactions; copy
+        # them alongside the main DB so the backup is usable.
+        for suffix in ("", "-wal", "-shm"):
+            src = db + suffix
+            if os.path.isfile(src):
+                dest = os.path.join(BACKUP_DIR, "nx2-zeldanotes-backup-%d.db%s" % (ts, suffix))
+                shutil.copy2(src, dest)
+                files.append(dest)
+        return {"ok": True, "path": files[0], "files": files,
+                "size": os.path.getsize(files[0])}
+    if op == "reset_db":
+        if pid():
+            run([INIT, "stop"])
+        ts = int(time.time())
+        for suffix in ("", "-wal", "-shm"):
+            src = db + suffix
+            if os.path.exists(src):
+                os.replace(src, src + ".bak.%d" % ts)
+        run([INIT, "start"])
+        return {"ok": True, "backup_suffix": ".bak.%d" % ts}
+    return {"ok": False, "error": "unknown op: %s" % op}
+
+
+def log(args=None):
+    return {"lines": read_log(int((args or {}).get("lines", 80)))}
+
+
+METHODS = {"get": get, "set": set_cfg, "action": action, "log": log}
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "list"
+    if cmd == "list":
+        print(json.dumps({k: {} for k in METHODS}))
+        return
+    if cmd == "call" and len(sys.argv) > 2:
+        fn = METHODS.get(sys.argv[2])
+        if not fn:
+            print(json.dumps({"ok": False, "error": "unknown method"}))
+            return
+        try:
+            args = json.loads(sys.stdin.read() or "{}")
+            print(json.dumps(fn(args), ensure_ascii=False))
+        except Exception as e:
+            print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        return
+    print(json.dumps({"ok": False, "error": "bad usage"}))
+
+
+if __name__ == "__main__":
+    main()

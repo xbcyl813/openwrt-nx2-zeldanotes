@@ -1,0 +1,709 @@
+{
+ "source": "Gold Skulltula bit order: 100-entry actor-hash table in 1.1.1 main rodata at 0x2c4230-0x2c4548; names/coordinates: Clawshot census; pins: Ocarina Atlas.",
+ "table_offset": "0x2c4230",
+ "entries": [
+  {
+   "bit": 0,
+   "item": "kokiri-gs-01",
+   "name": "Kokiri Forest: Know-It-All House Skulltula",
+   "location": "KF GS Know It All House",
+   "hash": "17067594426901953848"
+  },
+  {
+   "bit": 1,
+   "item": "kokiri-gs-02",
+   "name": "Kokiri Forest: Shop Soil Skulltula",
+   "location": "KF GS Bean Patch",
+   "hash": "9623998892552467148"
+  },
+  {
+   "bit": 2,
+   "item": "kokiri-gs-03",
+   "name": "Kokiri Forest: Twins' House Wall Skulltula",
+   "location": "KF GS House of Twins",
+   "hash": "7116603238806634901"
+  },
+  {
+   "bit": 3,
+   "item": "perdido-gs-01",
+   "name": "Lost Woods: Bridge Clearing Soil Skulltula",
+   "location": "LW GS Bean Patch Near Bridge",
+   "hash": "9333354743976439033"
+  },
+  {
+   "bit": 4,
+   "item": "perdido-gs-02",
+   "name": "Lost Woods: Forest Stage Soil Skulltula",
+   "location": "LW GS Bean Patch Near Theater",
+   "hash": "17796658857969527112"
+  },
+  {
+   "bit": 5,
+   "item": "perdido-gs-03",
+   "name": "Lost Woods: Forest Stage Bean Ride Skulltula",
+   "location": "LW GS Above Theater",
+   "hash": "4335656213162247230"
+  },
+  {
+   "bit": 6,
+   "item": "deku-gs-01",
+   "name": "Deku Tree: Compass Room Alcove Skulltula",
+   "location": "Deku Tree GS Compass Room",
+   "hash": "13609975487234437568"
+  },
+  {
+   "bit": 7,
+   "item": "deku-gs-02",
+   "name": "Deku Tree: Basement Return Vines Skulltula",
+   "location": "Deku Tree GS Basement Vines",
+   "hash": "16101480770659370603"
+  },
+  {
+   "bit": 8,
+   "item": "deku-gs-03",
+   "name": "Deku Tree: Basement Grate Skulltula",
+   "location": "Deku Tree GS Basement Gate",
+   "hash": "18075358844331090388"
+  },
+  {
+   "bit": 9,
+   "item": "deku-gs-04",
+   "name": "Deku Tree: Larva Room Web Passage Skulltula",
+   "location": "Deku Tree GS Basement Back Room",
+   "hash": "17501688996789643983"
+  },
+  {
+   "bit": 10,
+   "item": "pozo-gs-02",
+   "name": "Bottom of the Well: East Keese Cell Skulltula",
+   "location": "Bottom of the Well GS East Inner Room",
+   "hash": "12165938013608963606"
+  },
+  {
+   "bit": 11,
+   "item": "pozo-gs-01",
+   "name": "Bottom of the Well: West Deku Baba Cell Skulltula",
+   "location": "Bottom of the Well GS West Inner Room",
+   "hash": "7460556442932201772"
+  },
+  {
+   "bit": 12,
+   "item": "pozo-gs-03",
+   "name": "Bottom of the Well: Like Like Crawlspace Skulltula",
+   "location": "Bottom of the Well GS Like Like Cage",
+   "hash": "3889761319471426870"
+  },
+  {
+   "bit": 13,
+   "item": "crater-gs-01",
+   "name": "Death Mountain Crater: Summit Entrance Crates Skulltula",
+   "location": "DMC GS Crate",
+   "hash": "18219295034534354574"
+  },
+  {
+   "bit": 14,
+   "item": "crater-gs-02",
+   "name": "Death Mountain Crater: Warp Pad Soil Skulltula",
+   "location": "DMC GS Bean Patch",
+   "hash": "6397182598322965076"
+  },
+  {
+   "bit": 15,
+   "item": "sendero-gs-04",
+   "name": "Death Mountain Trail: Summit Climb Rock Skulltula",
+   "location": "DMT GS Falling Rocks Path",
+   "hash": "832677387023638406"
+  },
+  {
+   "bit": 16,
+   "item": "sendero-gs-03",
+   "name": "Death Mountain Trail: Bomb Flower Rock Skulltula",
+   "location": "DMT GS Above Dodongos Cavern",
+   "hash": "17669199296215821346"
+  },
+  {
+   "bit": 17,
+   "item": "sendero-gs-02",
+   "name": "Death Mountain Trail: Lower Trail Wall Skulltula",
+   "location": "DMT GS Near Kak",
+   "hash": "351345377871782696"
+  },
+  {
+   "bit": 18,
+   "item": "sendero-gs-01",
+   "name": "Death Mountain Trail: Cavern Entrance Soil Skulltula",
+   "location": "DMT GS Bean Patch",
+   "hash": "17425319789138387506"
+  },
+  {
+   "bit": 19,
+   "item": "coloso-gs-02",
+   "name": "Desert Colossus: Bean Ride Plateau Skulltula",
+   "location": "Colossus GS Hill",
+   "hash": "11160993739666517210"
+  },
+  {
+   "bit": 20,
+   "item": "coloso-gs-03",
+   "name": "Desert Colossus: Guay Cliff Skulltula",
+   "location": "Colossus GS Tree",
+   "hash": "15057756765324812936"
+  },
+  {
+   "bit": 21,
+   "item": "coloso-gs-01",
+   "name": "Desert Colossus: Temple Entrance Soil Skulltula",
+   "location": "Colossus GS Bean Patch",
+   "hash": "234735562946824289"
+  },
+  {
+   "bit": 22,
+   "item": "dodongos-gs-02",
+   "name": "Dodongo's Cavern: Stairway Mesh Skulltula",
+   "location": "Dodongos Cavern GS Vines Above Stairs",
+   "hash": "8470399761714006011"
+  },
+  {
+   "bit": 23,
+   "item": "dodongos-gs-03",
+   "name": "Dodongo's Cavern: Skull Bridge Rock Spire Skulltula",
+   "location": "Dodongos Cavern GS Alcove Above Stairs",
+   "hash": "4565265801822094851"
+  },
+  {
+   "bit": 24,
+   "item": "dodongos-gs-05",
+   "name": "Dodongo's Cavern: Larva Hall Ledge Skulltula",
+   "location": "Dodongos Cavern GS Scarecrow",
+   "hash": "960362013021648957"
+  },
+  {
+   "bit": 25,
+   "item": "dodongos-gs-01",
+   "name": "Dodongo's Cavern: Larva Hall Side Room Skulltula",
+   "location": "Dodongos Cavern GS Side Room Near Lower Lizalfos",
+   "hash": "1171854281537584829"
+  },
+  {
+   "bit": 26,
+   "item": "dodongos-gs-04",
+   "name": "Dodongo's Cavern: Skull Mouth Block Room Skulltula",
+   "location": "Dodongos Cavern GS Back Room",
+   "hash": "13690401647626643497"
+  },
+  {
+   "bit": 27,
+   "item": "fuego-gs-04",
+   "name": "Fire Temple: Elevator Climb Door Skulltula",
+   "location": "Fire Temple GS Scarecrow Climb",
+   "hash": "5556173334779815044"
+  },
+  {
+   "bit": 28,
+   "item": "fuego-gs-01",
+   "name": "Fire Temple: Lava Bridge Time Block Skulltula",
+   "location": "Fire Temple GS Song of Time Room",
+   "hash": "6789992996625105554"
+  },
+  {
+   "bit": 29,
+   "item": "fuego-gs-05",
+   "name": "Fire Temple: Lower Tile Room Rock Skulltula",
+   "location": "Fire Temple GS Boss Key Loop",
+   "hash": "14706322686481615109"
+  },
+  {
+   "bit": 30,
+   "item": "fuego-gs-02",
+   "name": "Fire Temple: Boulder Maze Alcove Skulltula",
+   "location": "Fire Temple GS Boulder Maze",
+   "hash": "12751796212121957464"
+  },
+  {
+   "bit": 31,
+   "item": "fuego-gs-03",
+   "name": "Fire Temple: Upper Round Chamber Skulltula",
+   "location": "Fire Temple GS Scarecrow Top",
+   "hash": "9172014785497046138"
+  },
+  {
+   "bit": 32,
+   "item": "bosque-gs-01",
+   "name": "Forest Temple: Entrance Vines Skulltula",
+   "location": "Forest Temple GS First Room",
+   "hash": "11081821111317815057"
+  },
+  {
+   "bit": 33,
+   "item": "bosque-gs-04",
+   "name": "Forest Temple: West Garden Wall Skulltula",
+   "location": "Forest Temple GS Level Island Courtyard",
+   "hash": "10970805784153267902"
+  },
+  {
+   "bit": 34,
+   "item": "bosque-gs-03",
+   "name": "Forest Temple: East Garden Ledge Skulltula",
+   "location": "Forest Temple GS Raised Island Courtyard",
+   "hash": "2014780391754316762"
+  },
+  {
+   "bit": 35,
+   "item": "bosque-gs-05",
+   "name": "Forest Temple: Rotating Hall Alcove Skulltula",
+   "location": "Forest Temple GS Basement",
+   "hash": "3072474196008424241"
+  },
+  {
+   "bit": 36,
+   "item": "bosque-gs-02",
+   "name": "Forest Temple: Four Torches Hall Skulltula",
+   "location": "Forest Temple GS Lobby",
+   "hash": "17612196129225973969"
+  },
+  {
+   "bit": 37,
+   "item": "castillo-gs-03",
+   "name": "Land outside Ganon's Castle: Ruined Gate Skulltula",
+   "location": "OGC GS",
+   "hash": "5626064870824758772"
+  },
+  {
+   "bit": 38,
+   "item": "fortaleza-gs-01",
+   "name": "Gerudo's Fortress: Archery End Target Skulltula",
+   "location": "GF GS Archery Range",
+   "hash": "13037049463363052038"
+  },
+  {
+   "bit": 39,
+   "item": "fortaleza-gs-02",
+   "name": "Gerudo's Fortress: Upper Fortress Wall Skulltula",
+   "location": "GF GS Top Floor",
+   "hash": "9362225887419425752"
+  },
+  {
+   "bit": 40,
+   "item": "valle-gs-04",
+   "name": "Gerudo Valley: Camp Rock Pillar Skulltula",
+   "location": "GV GS Pillar",
+   "hash": "11535915511003753934"
+  },
+  {
+   "bit": 41,
+   "item": "valle-gs-03",
+   "name": "Gerudo Valley: Tent Cliff Skulltula",
+   "location": "GV GS Behind Tent",
+   "hash": "13584527502619061465"
+  },
+  {
+   "bit": 42,
+   "item": "valle-gs-01",
+   "name": "Gerudo Valley: Under the First Bridge Skulltula",
+   "location": "GV GS Small Bridge",
+   "hash": "15265071047503310220"
+  },
+  {
+   "bit": 43,
+   "item": "valle-gs-02",
+   "name": "Gerudo Valley: Cow Ledge Soil Skulltula",
+   "location": "GV GS Bean Patch",
+   "hash": "8326970197618554626"
+  },
+  {
+   "bit": 44,
+   "item": "goron-gs-02",
+   "name": "Goron City: Hanging Stone Platform Skulltula",
+   "location": "GC GS Center Platform",
+   "hash": "18139423190738716302"
+  },
+  {
+   "bit": 45,
+   "item": "goron-gs-01",
+   "name": "Goron City: Boulder Maze Crate Skulltula",
+   "location": "GC GS Boulder Maze",
+   "hash": "569390966671955163"
+  },
+  {
+   "bit": 46,
+   "item": "cementerio-gs-01",
+   "name": "Graveyard: Dampé's Hut Wall Skulltula",
+   "location": "Graveyard GS Wall",
+   "hash": "229475726653285413"
+  },
+  {
+   "bit": 47,
+   "item": "cementerio-gs-02",
+   "name": "Graveyard: Hut Soil Skulltula",
+   "location": "Graveyard GS Bean Patch",
+   "hash": "16798263777516949500"
+  },
+  {
+   "bit": 48,
+   "item": "desierto-gs-01",
+   "name": "Haunted Wasteland: Guide Hut Torches Skulltula",
+   "location": "Wasteland GS",
+   "hash": "14910672274965350769"
+  },
+  {
+   "bit": 49,
+   "item": "castillo-gs-01",
+   "name": "Hyrule Castle: Moat Garden Tree Skulltula",
+   "location": "HC GS Tree",
+   "hash": "2504273934093629549"
+  },
+  {
+   "bit": 50,
+   "item": "castillo-gs-02",
+   "name": "Hyrule Castle: Moat Storms Grotto Skulltula",
+   "location": "HC GS Storms Grotto",
+   "hash": "9162653017526462607"
+  },
+  {
+   "bit": 51,
+   "item": "lago-gs-04",
+   "name": "Lake Hylia: Laboratory Tank Crate Skulltula",
+   "location": "LH GS Lab Crate",
+   "hash": "7388645484070660331"
+  },
+  {
+   "bit": 52,
+   "item": "lago-gs-05",
+   "name": "Lake Hylia: Island Treetop Skulltula",
+   "location": "LH GS Tree",
+   "hash": "789492162651991711"
+  },
+  {
+   "bit": 53,
+   "item": "lago-gs-02",
+   "name": "Lake Hylia: Laboratory Outer Wall Skulltula",
+   "location": "LH GS Lab Wall",
+   "hash": "13944703896577680014"
+  },
+  {
+   "bit": 54,
+   "item": "lonlon-gs-03",
+   "name": "Lon Lon Ranch: Barn-Facing Window Skulltula",
+   "location": "LLR GS House Window",
+   "hash": "15889002414176907668"
+  },
+  {
+   "bit": 55,
+   "item": "llanura-gs-01",
+   "name": "Hyrule Field: Forest Approach Tree Skulltula",
+   "location": "HF GS Lone Tree",
+   "hash": "2177746409373494991"
+  },
+  {
+   "bit": 56,
+   "item": "lago-gs-01",
+   "name": "Lake Hylia: Laboratory Soil Skulltula",
+   "location": "LH GS Bean Patch",
+   "hash": "7014193622407727514"
+  },
+  {
+   "bit": 57,
+   "item": "lonlon-gs-02",
+   "name": "Hyrule Field: Wetland Grotto Crate Skulltula",
+   "location": "HF GS Wetland Grotto Crate",
+   "hash": "9047381233010434881"
+  },
+  {
+   "bit": 58,
+   "item": "lonlon-gs-04",
+   "name": "Lon Lon Ranch: Storage Tower Vines Skulltula",
+   "location": "LLR GS Tower",
+   "hash": "2730878115209290675"
+  },
+  {
+   "bit": 59,
+   "item": "lonlon-gs-01",
+   "name": "Lon Lon Ranch: Cucco Garden Tree Skulltula",
+   "location": "LLR GS Tree",
+   "hash": "341792603838029977"
+  },
+  {
+   "bit": 60,
+   "item": "llanura-gs-02",
+   "name": "Hyrule Field: Southern Woods Grotto Skulltula",
+   "location": "HF GS Near Kak Grotto",
+   "hash": "12007978132755687032"
+  },
+  {
+   "bit": 61,
+   "item": "lago-gs-03",
+   "name": "Lake Hylia: Southwest Shore Tunnel Skulltula",
+   "location": "LH GS Small Island",
+   "hash": "8655370827943125875"
+  },
+  {
+   "bit": 62,
+   "item": "hielo-gs-03",
+   "name": "Ice Cavern: Compass Room Pillar Skulltula",
+   "location": "Ice Cavern GS Heart Piece Room",
+   "hash": "1612219105489330028"
+  },
+  {
+   "bit": 63,
+   "item": "hielo-gs-02",
+   "name": "Ice Cavern: Ice Block Room Entrance Skulltula",
+   "location": "Ice Cavern GS Push Block Room",
+   "hash": "14822647495538506998"
+  },
+  {
+   "bit": 64,
+   "item": "hielo-gs-01",
+   "name": "Ice Cavern: Spinning Blade Wall Skulltula",
+   "location": "Ice Cavern GS Spinning Scythe Room",
+   "hash": "7165255787572043804"
+  },
+  {
+   "bit": 65,
+   "item": "jabu-gs-03",
+   "name": "Jabu-Jabu's Belly: Big Octo Passage Skulltula",
+   "location": "Jabu Jabus Belly GS Lobby Basement Upper",
+   "hash": "11283202900158580106"
+  },
+  {
+   "bit": 66,
+   "item": "jabu-gs-02",
+   "name": "Jabu-Jabu's Belly: Pit North Wall Skulltula",
+   "location": "Jabu Jabus Belly GS Lobby Basement Lower",
+   "hash": "13852835165271311030"
+  },
+  {
+   "bit": 67,
+   "item": "jabu-gs-01",
+   "name": "Jabu-Jabu's Belly: Water Switch Alcove Skulltula",
+   "location": "Jabu Jabus Belly GS Water Switch Room",
+   "hash": "11513774157335944149"
+  },
+  {
+   "bit": 68,
+   "item": "jabu-gs-04",
+   "name": "Jabu-Jabu's Belly: Boss Door Vine Pillar Skulltula",
+   "location": "Jabu Jabus Belly GS Near Boss",
+   "hash": "15983944335296207002"
+  },
+  {
+   "bit": 69,
+   "item": "kakariko-gs-06",
+   "name": "Kakariko Village: Impa's Roof Cliff Skulltula",
+   "location": "Kak GS Above Impas House",
+   "hash": "3310819903461047792"
+  },
+  {
+   "bit": 70,
+   "item": "kakariko-gs-04",
+   "name": "Kakariko Village: Mountain Gate House Skulltula",
+   "location": "Kak GS Near Gate Guard",
+   "hash": "11629189455828560791"
+  },
+  {
+   "bit": 71,
+   "item": "kakariko-gs-01",
+   "name": "Kakariko Village: Building Site Bricks Skulltula",
+   "location": "Kak GS House Under Construction",
+   "hash": "14107117960174262321"
+  },
+  {
+   "bit": 72,
+   "item": "kakariko-gs-03",
+   "name": "Kakariko Village: Watchtower Ladder Skulltula",
+   "location": "Kak GS Watchtower",
+   "hash": "15118290503807073158"
+  },
+  {
+   "bit": 73,
+   "item": "kakariko-gs-05",
+   "name": "Kakariko Village: Cursed Family Door Skulltula",
+   "location": "Kak GS Skulltula House",
+   "hash": "15314554401574296838"
+  },
+  {
+   "bit": 74,
+   "item": "kakariko-gs-02",
+   "name": "Kakariko Village: Village Gate Tree Skulltula",
+   "location": "Kak GS Tree",
+   "hash": "7677963516305772491"
+  },
+  {
+   "bit": 75,
+   "item": "ciudadela-gs-01",
+   "name": "Market: Guardhouse Crates Skulltula",
+   "location": "Market GS Guard House",
+   "hash": "8942465719711548237"
+  },
+  {
+   "bit": 76,
+   "item": "prado-gs-01",
+   "name": "Sacred Forest Meadow: East Maze Wall Skulltula",
+   "location": "SFM GS",
+   "hash": "14473218207379268379"
+  },
+  {
+   "bit": 77,
+   "item": "sombra-gs-05",
+   "name": "Shadow Temple: Rotating Skull Pots Skulltula",
+   "location": "Shadow Temple GS Triple Giant Pot",
+   "hash": "10270336409167849808"
+  },
+  {
+   "bit": 78,
+   "item": "sombra-gs-01",
+   "name": "Shadow Temple: Spike Press Ledge Skulltula",
+   "location": "Shadow Temple GS Falling Spikes Room",
+   "hash": "15148554628675590606"
+  },
+  {
+   "bit": 79,
+   "item": "sombra-gs-04",
+   "name": "Shadow Temple: Ship Landing Cage Skulltula",
+   "location": "Shadow Temple GS Near Ship",
+   "hash": "8823884712433934372"
+  },
+  {
+   "bit": 80,
+   "item": "sombra-gs-03",
+   "name": "Shadow Temple: Hidden Scythe Cell Skulltula",
+   "location": "Shadow Temple GS Invisible Blades Room",
+   "hash": "16933078188088206331"
+  },
+  {
+   "bit": 81,
+   "item": "sombra-gs-02",
+   "name": "Shadow Temple: Wind Tunnel Gap Skulltula",
+   "location": "Shadow Temple GS Single Giant Pot",
+   "hash": "15564367841356014861"
+  },
+  {
+   "bit": 82,
+   "item": "espiritu-gs-04",
+   "name": "Spirit Temple: Boulder Room Time Block Skulltula",
+   "location": "Spirit Temple GS Boulder Room",
+   "hash": "8120267919866495114"
+  },
+  {
+   "bit": 83,
+   "item": "espiritu-gs-03",
+   "name": "Spirit Temple: Iron Knuckle Hall Skulltula",
+   "location": "Spirit Temple GS Hall After Sun Block Room",
+   "hash": "10127391959410674946"
+  },
+  {
+   "bit": 84,
+   "item": "espiritu-gs-05",
+   "name": "Spirit Temple: Statue Hand Ledge Skulltula",
+   "location": "Spirit Temple GS Sun on Floor Room",
+   "hash": "5086449036385341804"
+  },
+  {
+   "bit": 85,
+   "item": "espiritu-gs-01",
+   "name": "Spirit Temple: Crawlspace Grate Skulltula",
+   "location": "Spirit Temple GS Metal Fence",
+   "hash": "10530233152473742636"
+  },
+  {
+   "bit": 86,
+   "item": "espiritu-gs-02",
+   "name": "Spirit Temple: Statue Floor Corner Skulltula",
+   "location": "Spirit Temple GS Lobby",
+   "hash": "12959656942046734931"
+  },
+  {
+   "bit": 87,
+   "item": "agua-gs-01",
+   "name": "Water Temple: Central Tower Basement Skulltula",
+   "location": "Water Temple GS Behind Gate",
+   "hash": "16157272130665282352"
+  },
+  {
+   "bit": 88,
+   "item": "agua-gs-03",
+   "name": "Water Temple: Central Tower Top Skulltula",
+   "location": "Water Temple GS Central Pillar",
+   "hash": "11571778270592589517"
+  },
+  {
+   "bit": 89,
+   "item": "agua-gs-04",
+   "name": "Water Temple: Boulder Falls Skulltula",
+   "location": "Water Temple GS Near Boss Key Chest",
+   "hash": "186694424287048567"
+  },
+  {
+   "bit": 90,
+   "item": "agua-gs-05",
+   "name": "Water Temple: Ruto Passage Wall Skulltula",
+   "location": "Water Temple GS Falling Platform Room",
+   "hash": "4399424945134189769"
+  },
+  {
+   "bit": 91,
+   "item": "agua-gs-02",
+   "name": "Water Temple: Whirlpool River Wall Skulltula",
+   "location": "Water Temple GS River",
+   "hash": "15506432733081566465"
+  },
+  {
+   "bit": 92,
+   "item": "dominio-gs-01",
+   "name": "Zora's Domain: Frozen Diving Ledge Skulltula",
+   "location": "ZD GS Frozen Waterfall",
+   "hash": "9600417828645642589"
+  },
+  {
+   "bit": 93,
+   "item": "fuente-gs-03",
+   "name": "Zora's Fountain: Silver Rock Passage Skulltula",
+   "location": "ZF GS Hidden Cave",
+   "hash": "9537398183107003742"
+  },
+  {
+   "bit": 94,
+   "item": "fuente-gs-02",
+   "name": "Zora's Fountain: South Bank Tree Skulltula",
+   "location": "ZF GS Tree",
+   "hash": "17355397719442343054"
+  },
+  {
+   "bit": 95,
+   "item": "fuente-gs-01",
+   "name": "Zora's Fountain: South Cliff Above Log Skulltula",
+   "location": "ZF GS Above the Log",
+   "hash": "7152962033963346563"
+  },
+  {
+   "bit": 96,
+   "item": "rio-gs-03",
+   "name": "Zora's River: Grotto Hill Cliff Skulltula",
+   "location": "ZR GS Near Raised Grottos",
+   "hash": "10917372215719266172"
+  },
+  {
+   "bit": 97,
+   "item": "rio-gs-04",
+   "name": "Zora's River: Waterfall Bridge Cliff Skulltula",
+   "location": "ZR GS Above Bridge",
+   "hash": "9450239379321634455"
+  },
+  {
+   "bit": 98,
+   "item": "rio-gs-01",
+   "name": "Zora's River: Bean Seller Soil Skulltula",
+   "location": "ZR GS Tree",
+   "hash": "12370559827741970774"
+  },
+  {
+   "bit": 99,
+   "item": "rio-gs-02",
+   "name": "Zora's River: Waterfall Ivy Skulltula",
+   "location": "ZR GS Ladder",
+   "hash": "8695975724114049706"
+  }
+ ],
+ "build": "E0F3CCFAF50065AE",
+ "version": "1.1.1 (v131072)",
+ "count": 100
+}

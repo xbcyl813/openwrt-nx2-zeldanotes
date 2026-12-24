@@ -1,0 +1,16 @@
+{
+	"admin/network/nx2-zeldanotes": {
+		"title": "Zelda Notes",
+		"order": 80,
+		"action": {
+			"type": "view",
+			"path": "nx2-zeldanotes/status"
+		},
+		"depends": {
+			"acl": [ "luci-app-nx2-zeldanotes" ],
+			"ubus": {
+				"nx2-zeldanotes": [ "get", "set", "action", "log" ]
+			}
+		}
+	}
+}

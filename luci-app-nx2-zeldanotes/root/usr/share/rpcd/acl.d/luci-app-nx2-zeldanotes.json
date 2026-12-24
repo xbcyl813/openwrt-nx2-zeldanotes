@@ -1,0 +1,20 @@
+{
+	"luci-app-nx2-zeldanotes": {
+		"description": "Access to nx2-zeldanotes service configuration and status",
+		"read": {
+			"ubus": {
+				"nx2-zeldanotes": ["get", "log"],
+				"service": ["status", "list"],
+				"system": ["info"]
+			},
+			"uci": ["nx2-zeldanotes"]
+		},
+		"write": {
+			"ubus": {
+				"nx2-zeldanotes": ["set", "action"],
+				"service": ["start", "stop", "restart"]
+			},
+			"uci": ["nx2-zeldanotes"]
+		}
+	}
+}

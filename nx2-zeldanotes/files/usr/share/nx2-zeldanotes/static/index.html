@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0c100e">
+<title>ZELDA NOTES</title>
+<link rel="icon" href="/assets/zeldanotes/icons/ocarina.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-route="home">
+<div class="app">
+  <header class="sub-header" id="topbar">
+    <div class="bar-inner">
+      <button class="back" id="homeBtn" title="Back">‹ <span id="backLabel">返回</span></button>
+      <div class="sh-mid"><span id="pageTitle">标题一览</span></div>
+      <div class="sh-right">
+        <span class="conn"><span id="dot"></span><span id="statusText">连接中…</span></span>
+        <button class="header-opt" id="refreshBtn" title="刷新">↻</button>
+      </div>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+name: Build nx2-zeldanotes OpenWrt packages
+
+on:
+  push:
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk_ver: "24.10.5"
+            format: "ipk"
+          - sdk_ver: "25.12.6"
+            format: "apk"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static checks
+        run: bash scripts/check-nx2-zeldanotes-tree.sh
+      - name: Local regression tests
+        run: |
+          python3 tests/test_h2c_compat.py
+          python3 tests/test_uci_smoke.py
+          python3 tests/test_rpcd.py
+          node tests/test_luci_rpc.js
+      - name: Setup OpenWrt SDK
+        run: |
+          BASE="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/x86/64"
+          FILE=$(curl -sL "$BASE/" | grep -oE "openwrt-sdk-${{ matrix.sdk_ver }}-x86-64_gcc-[^\"']+\.tar\.(xz|zst)" | head -n1)
+          wget -q "$BASE/$FILE"
+          tar -xf "$FILE" --strip-components=1 -C .
+          rm -f "$FILE"
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+      - name: Sync packages
+        run: make sync SDK_DIR=$PWD
+      - name: Build packages
+        run: make build SDK_DIR=$PWD
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          find bin -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nx2-zeldanotes-${{ matrix.format }}-${{ matrix.sdk_ver }}
+          path: out/*

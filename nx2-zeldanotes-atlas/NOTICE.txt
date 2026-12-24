@@ -1,0 +1,27 @@
+nx2-zeldanotes-atlas — data attribution and redistribution notice
+================================================================
+
+The bundled static data is copied from the upstream project
+"zelda-notes-offline-nx2" (server/static/{atlas.json,atlas/,assets/})
+without modification.
+
+1. Ocarina Atlas (AGPL-3.0-only)
+   - atlas.json, atlas/maps/*.svg, atlas/maps_paper/*.svg,
+     atlas/hyrule-full.webp, atlas/projection.json, atlas/*.json,
+     atlas/LICENSE-Ocarina-Atlas.txt
+   - Source: antonioalvromero/Ocarina-Atlas
+   - License: GNU Affero General Public License v3.0 (see
+     atlas/LICENSE-Ocarina-Atlas.txt)
+
+2. Clawshot (MIT)
+   - Certain collectible/hall reference data (see
+     atlas/LICENSE-Clawshot-MIT.txt and atlas/hall/SOURCE.txt)
+
+3. Phone UI assets (assets/zeldanotes/*, assets/common/*)
+   - Provided by the upstream project's author for local personal use.
+   - Redistribution rights are NOT verified. Do not publish a public
+     package/feed containing these assets without confirming the rights
+     with the original author, or build nx2-zeldanotes without this
+     optional atlas package (the core server works standalone).
+
+For full upstream credits see the upstream README.zh-CN.md "致谢" section.
