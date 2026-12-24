@@ -22,9 +22,6 @@ jobs:
           SDK_DIR: ${{ runner.temp }}/openwrt-sdk
         run: |
           cd "$SDK_DIR"
-          cp -r "$GITHUB_WORKSPACE/nx2-zeldanotes" package/
-          cp -r "$GITHUB_WORKSPACE/nx2-zeldanotes-atlas" package/
-          cp -r "$GITHUB_WORKSPACE/luci-app-nx2-zeldanotes" package/
           PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m'
           printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y > .config
           (make allnoconfig || true) > /tmp/allno.log 2>&1
