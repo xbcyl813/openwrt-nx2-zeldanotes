@@ -1,5 +1,7 @@
 # nx2-zeldanotes — OpenWrt 插件
 
+本项目基于https://github.com/xiangpenpendexiaoye/zelda-notes-offline-nx2 重构，特感谢项目作者 xiangpenpendexiaoye 的出色工作！
+
 > [!WARNING]
 > **重要：对已破解的 Switch 2 主机，阻止其连接任天堂服务器是首要前提，请务必在部署本插件前完成！**
 >
