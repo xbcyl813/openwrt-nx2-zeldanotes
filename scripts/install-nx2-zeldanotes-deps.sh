@@ -232,9 +232,19 @@ if [ "$COUNT" -gt 0 ]; then
 	else
 		echo "刷新软件源索引..."
 		if [ "$MANAGER" = "opkg" ]; then
-			opkg update || { echo "错误：opkg update 失败，请检查网络与 /etc/opkg/distfeeds.conf。" >&2; exit 1; }
+			if ! opkg update; then
+				# 某个可选 feed 暂时不可达不应阻断其它已成功刷新的源
+				if ls /var/opkg-lists/* >/dev/null 2>&1; then
+					echo "警告：部分软件源刷新失败，继续使用已刷新的源安装。" >&2
+				else
+					echo "错误：opkg update 失败且无可用索引，请检查网络与 /etc/opkg/distfeeds.conf。" >&2
+					exit 1
+				fi
+			fi
 		else
-			apk update || { echo "错误：apk update 失败，请检查网络与 /etc/apk/repositories。" >&2; exit 1; }
+			if ! apk update; then
+				echo "警告：apk update 失败，继续使用现有索引安装（若失败请检查 /etc/apk/repositories）。" >&2
+			fi
 		fi
 	fi
 
