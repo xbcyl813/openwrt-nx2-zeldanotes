@@ -16,7 +16,14 @@ sync:
 
 build: sync
 	cd "$(SDK_DIR)" && \
-		echo -e "CONFIG_PACKAGE_python3=m\nCONFIG_PACKAGE_python3-sqlite3=m\nCONFIG_PACKAGE_rpcd=m\nCONFIG_PACKAGE_luci-base=m\nCONFIG_PACKAGE_nx2-zeldanotes=m\nCONFIG_PACKAGE_nx2-zeldanotes-atlas=m\nCONFIG_PACKAGE_luci-app-nx2-zeldanotes=m" >> .config && \
+		printf '%s\n' \
+			CONFIG_PACKAGE_python3=m \
+			CONFIG_PACKAGE_python3-sqlite3=m \
+			CONFIG_PACKAGE_rpcd=m \
+			CONFIG_PACKAGE_luci-base=m \
+			CONFIG_PACKAGE_nx2-zeldanotes=m \
+			CONFIG_PACKAGE_nx2-zeldanotes-atlas=m \
+			CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m >> .config && \
 		make defconfig && \
 		make package/nx2-zeldanotes/compile V=s && \
 		make package/nx2-zeldanotes-atlas/compile V=s && \
