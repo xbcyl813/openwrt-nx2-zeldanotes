@@ -1,4 +1,4 @@
-name: Build nx2-zeldanotes OpenWrt packages
+name: Build nx2-zeldanotes OpenWrt packages and firmware
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  packages:
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -31,24 +31,79 @@ jobs:
           python3 tests/test_rpcd.py
           node tests/test_luci_rpc.js
       - name: Setup OpenWrt SDK
+        env:
+          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
         run: |
           BASE="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/x86/64"
           FILE=$(curl -sL "$BASE/" | grep -oE "openwrt-sdk-${{ matrix.sdk_ver }}-x86-64_gcc-[^\"']+\.tar\.(xz|zst)" | head -n1)
+          test -n "$FILE"
           wget -q "$BASE/$FILE"
-          tar -xf "$FILE" --strip-components=1 -C .
+          mkdir -p "$SDK_DIR"
+          tar -xf "$FILE" --strip-components=1 -C "$SDK_DIR"
           rm -f "$FILE"
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          (cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a)
       - name: Sync packages
-        run: make sync SDK_DIR=$PWD
+        env:
+          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
+        run: make sync SDK_DIR="$SDK_DIR"
       - name: Build packages
-        run: make build SDK_DIR=$PWD
+        env:
+          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
+        run: make build SDK_DIR="$SDK_DIR"
       - name: Collect artifacts
         run: |
           mkdir -p out
-          find bin -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
+          find "${{ runner.temp }}/openwrt-sdk/bin" -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
           ls -lh out/
+          test -n "$(ls -A out)"
       - uses: actions/upload-artifact@v4
         with:
-          name: nx2-zeldanotes-${{ matrix.format }}-${{ matrix.sdk_ver }}
+          name: packages-${{ matrix.format }}-${{ matrix.sdk_ver }}
+          path: out/*
+
+  firmware:
+    needs: packages
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk_ver: "24.10.5"
+            format: "ipk"
+          - sdk_ver: "25.12.6"
+            format: "apk"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages-${{ matrix.format }}-${{ matrix.sdk_ver }}
+          path: packages
+      - name: Setup OpenWrt Image Builder
+        env:
+          IB_DIR: ${{ runner.temp }}/openwrt-imagebuilder
+        run: |
+          command -v zstd >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq zstd; }
+          BASE="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/x86/64"
+          FILE=$(curl -sL "$BASE/" | grep -oE "openwrt-imagebuilder-${{ matrix.sdk_ver }}-x86-64\.Linux-x86_64\.tar\.(xz|zst)" | head -n1)
+          test -n "$FILE"
+          wget -q "$BASE/$FILE"
+          mkdir -p "$IB_DIR"
+          tar -xf "$FILE" --strip-components=1 -C "$IB_DIR"
+          rm -f "$FILE"
+          cp packages/* "$IB_DIR/packages/"
+          ls -lh "$IB_DIR/packages/"
+      - name: Build firmware image
+        env:
+          IB_DIR: ${{ runner.temp }}/openwrt-imagebuilder
+        run: |
+          mkdir -p out
+          make -C "$IB_DIR" image \
+            PROFILE="generic" \
+            PACKAGES="luci python3 python3-sqlite3 nx2-zeldanotes nx2-zeldanotes-atlas luci-app-nx2-zeldanotes" \
+            BIN_DIR="$PWD/out" \
+            EXTRA_IMAGE_NAME="nx2-zeldanotes"
+          ls -lh out/
+          test -n "$(ls -A out)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.format }}-${{ matrix.sdk_ver }}
           path: out/*
