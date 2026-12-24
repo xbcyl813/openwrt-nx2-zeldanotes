@@ -91,7 +91,9 @@ msgid "Enable"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Turn the local Zelda Notes server on or off. Recommended: enabled."
+msgid ""
+"Turn the local Zelda Notes server on or off. Disabled by default on install; "
+"enabling is refused unless Nintendo servers are blocked first."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -283,4 +285,40 @@ msgid ""
 "Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; "
 "porter.local is mapped in the router default DNS and resolves for all "
 "devices using this router as DNS."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Not checked"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "BLOCKED"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "REACHABLE (UNSAFE)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Nintendo servers"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Check Nintendo servers"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Reachable hosts"
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid ""
+"Nintendo servers are reachable from this router. Enabling the plugin is "
+"blocked: a patched Switch 2 connecting to Nintendo may receive a system "
+"update or have the homebrew entry point banned. Block Nintendo servers "
+"first with luci-app-switch2-block or the latest AdGuard Home."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "Nintendo servers are blocked; the plugin may be enabled."
 msgstr ""

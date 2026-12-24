@@ -12,6 +12,7 @@ import time
 import urllib.request
 
 sys.path.insert(0, "/usr/lib/nx2-zeldanotes")
+import nintendo_block_check
 import uci_config
 
 CONF = "/etc/config/nx2-zeldanotes"
@@ -89,6 +90,15 @@ HINTS = {
     ),
     "block_failed": (
         "Failed to update switch2-block configuration; the previous configuration was restored."
+    ),
+    "nintendo_reachable": (
+        "Nintendo servers are reachable from this router. Enabling the plugin "
+        "is blocked: a patched Switch 2 connecting to Nintendo may receive a "
+        "system update or have the homebrew entry point banned. Block Nintendo "
+        "servers first with luci-app-switch2-block or the latest AdGuard Home."
+    ),
+    "nintendo_blocked": (
+        "Nintendo servers are blocked; the plugin may be enabled."
     ),
 }
 
@@ -337,6 +347,14 @@ def db_info(cfg):
         return {"error": str(e)}
 
 
+def _decorate_block(verdict):
+    if not verdict:
+        return None
+    v = dict(verdict)
+    v["hint"] = HINTS["nintendo_blocked"] if v.get("ok") else HINTS["nintendo_reachable"]
+    return v
+
+
 def get(args=None):
     cfg = uci_config.load(CONF)
     return {
@@ -345,6 +363,7 @@ def get(args=None):
         "pid": pid(),
         "lan_ip": run(["uci", "-q", "get", "network.lan.ipaddr"]).strip(),
         "dns": dns_check(cfg),
+        "nintendo_block": _decorate_block(nintendo_block_check.read_cache()),
         "db": db_info(cfg),
         "log": read_log(40),
     }
@@ -389,6 +408,17 @@ def validate_updates(updates, current=None):
 
     if merged["grpc_port"] == merged["http_port"]:
         raise ValueError("grpc_port and http_port must differ")
+
+    # Safety gate: refuse to enable if Nintendo servers are reachable from
+    # this router (protects a patched Switch 2 from updates / bans).
+    if clean.get("enabled") == 1:
+        verdict = nintendo_block_check.check_block()
+        if not verdict["ok"]:
+            hits = ", ".join(h["domain"] for h in verdict.get("reachable", [])[:5])
+            msg = HINTS["nintendo_reachable"]
+            if hits:
+                msg += " Reachable: " + hits + "."
+            raise ValueError(msg)
 
     # A port must not collide with other router services.  Our own server's
     # sockets are excluded because apply restarts it anyway.
@@ -528,6 +558,11 @@ def configure_block_dns(args=None):
     return {"ok": True, "changed": True, "backup": backup, "state": new_state}
 
 
+def check_nintendo_block(args=None):
+    """Run the pre-enable Nintendo blocking verification on demand."""
+    return _decorate_block(nintendo_block_check.check_block(cache=True))
+
+
 def action(args):
     op = str(args.get("op") or "")
     cfg = uci_config.load(CONF)
@@ -569,7 +604,8 @@ def log(args=None):
 
 
 METHODS = {"get": get, "set": set_cfg, "action": action, "log": log,
-           "configure_block_dns": configure_block_dns}
+           "configure_block_dns": configure_block_dns,
+           "check_nintendo_block": check_nintendo_block}
 
 
 def main():

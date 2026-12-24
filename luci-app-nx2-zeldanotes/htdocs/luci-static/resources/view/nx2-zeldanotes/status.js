@@ -9,6 +9,7 @@ var callSet = rpc.declare({ object: 'nx2-zeldanotes', method: 'set', params: ['v
 var callAction = rpc.declare({ object: 'nx2-zeldanotes', method: 'action', params: ['op'], expect: { '': {} } });
 var callLog = rpc.declare({ object: 'nx2-zeldanotes', method: 'log', params: ['lines'], expect: { '': {} } });
 var callConfigureBlockDns = rpc.declare({ object: 'nx2-zeldanotes', method: 'configure_block_dns', params: [], expect: { '': {} } });
+var callCheckNintendoBlock = rpc.declare({ object: 'nx2-zeldanotes', method: 'check_nintendo_block', params: [], expect: { '': {} } });
 
 return view.extend({
 	load: function() {
@@ -24,6 +25,9 @@ return view.extend({
 			(listen && listen !== '0.0.0.0' && listen !== '::' ? listen : '') ||
 			status.lan_ip || location.hostname || listen;
 		var phoneUrl = 'http://' + phoneHost + ':' + status.config.http_port + '/';
+		var nb = status.nintendo_block;
+		var nbStatus = !nb ? _('Not checked') : (nb.ok ? _('BLOCKED') : _('REACHABLE (UNSAFE)'));
+		var nbColor = nb && !nb.ok ? 'color:#c62828;font-weight:600' : (nb && nb.ok ? 'color:#2e7d32;font-weight:600' : '');
 		var blockActive = status.dns.block_state && status.dns.block_state.enabled;
 		var dnsScopeHint = blockActive
 			? _('With luci-app-switch2-block active, porter.local is served only on the dedicated DNS channel bound to Switch 2. Other devices (including this PC) use the router default DNS; open the phone page via the router IP (e.g. <lan_ip>) instead.')
@@ -35,6 +39,17 @@ return view.extend({
 			E('div', {}, [
 				E('span', { 'class': 'label' }, _('Service') + ': '),
 				E('strong', {}, status.running ? _('running (PID %s)').format(status.pid) : _('stopped'))
+			]),
+			E('div', {}, [
+				E('span', { 'class': 'label' }, _('Nintendo servers') + ': '),
+				E('strong', { 'style': nbColor }, nbStatus),
+				' ',
+				E('button', { 'class': 'btn', 'style': 'padding:1px 8px;font-size:12px', 'click': function() {
+					return callCheckNintendoBlock().then(function(r) {
+						ui.addNotification(null, E('p', {}, _(r.hint)), r.ok ? 'info' : 'error');
+						location.reload();
+					});
+				} }, _('Check Nintendo servers'))
 			]),
 			E('div', {}, [
 				E('span', { 'class': 'label' }, _('porter.local DNS') + ': '),
@@ -51,6 +66,16 @@ return view.extend({
 				E('span', {}, status.db.size_bytes ? ('%d bytes').format(status.db.size_bytes) : (status.db.error || '-'))
 			])
 		]);
+
+		if (nb && !nb.ok) {
+			var hits = (nb.reachable || []).map(function(h) {
+				return h.domain + ' (' + h.ip + ')';
+			}).join(', ');
+			body.appendChild(E('div', { 'class': 'alert-message danger', 'style': 'border-left:4px solid #c62828' }, [
+				E('p', {}, _(nb.hint)),
+				hits ? E('p', {}, _('Reachable hosts') + ': ' + hits) : null
+			]));
+		}
 
 		if (!status.dns.ok) {
 			var hint = _(status.dns.hint).replace('<lan_ip>', status.lan_ip || location.hostname);
@@ -100,8 +125,8 @@ return view.extend({
 		s = m.section(form.NamedSection, 'main', 'service', _('Service configuration'));
 
 		f = s.option(form.Flag, 'enabled', _('Enable'));
-		f.default = '1';
-		f.description = _('Turn the local Zelda Notes server on or off. Recommended: enabled.');
+		f.default = '0';
+		f.description = _('Turn the local Zelda Notes server on or off. Disabled by default on install; enabling is refused unless Nintendo servers are blocked first.');
 
 		f = s.option(form.Value, 'listen_addr', _('Listen address'));
 		f.datatype = 'ip4addr';

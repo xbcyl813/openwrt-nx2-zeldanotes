@@ -27,9 +27,12 @@ say "shell syntax OK"
 PYFILES="nx2-zeldanotes/files/usr/bin/nx2-zeldanotes-server.py
 nx2-zeldanotes/files/usr/lib/nx2-zeldanotes/grpc_compat.py
 nx2-zeldanotes/files/usr/lib/nx2-zeldanotes/uci_config.py
+nx2-zeldanotes/files/usr/lib/nx2-zeldanotes/nintendo_block_check.py
 luci-app-nx2-zeldanotes/root/usr/libexec/rpcd/nx2-zeldanotes"
 [ -f tests/test_h2c_compat.py ] && PYFILES="$PYFILES
 tests/test_h2c_compat.py"
+[ -f tests/test_nintendo_block_check.py ] && PYFILES="$PYFILES
+tests/test_nintendo_block_check.py"
 # shellcheck disable=SC2086
 python3 -c "import ast,sys; [ast.parse(open(f, encoding='utf-8').read(), f) for f in sys.argv[1:]]" $PYFILES || err "python syntax"
 say "python syntax OK"
@@ -74,14 +77,24 @@ for pkg in nx2-zeldanotes nx2-zeldanotes-atlas luci-app-nx2-zeldanotes; do
 done
 say "version consistency OK ($V)"
 
-# 6. LF line endings on scripts / configs / Makefiles / JSON
-for f in Makefile nx2-zeldanotes/Makefile nx2-zeldanotes-atlas/Makefile luci-app-nx2-zeldanotes/Makefile \
-	nx2-zeldanotes/files/etc/config/nx2-zeldanotes nx2-zeldanotes/files/etc/init.d/nx2-zeldanotes \
-	luci-app-nx2-zeldanotes/root/usr/libexec/rpcd/nx2-zeldanotes \
-	"$SELF_DIR/check-nx2-zeldanotes-deps.sh" "$SELF_DIR/install-nx2-zeldanotes-deps.sh" \
-	"$MENU" "$ACL" .github/workflows/build.yml; do
-	if grep -q $'\r' "$f"; then err "CRLF in $f"; fi
-done
+# 6. LF line endings on scripts / configs / Makefiles / JSON (Python check is
+#    reliable across Git Bash / MSYS2 where grep $'\r' can be swallowed).
+python3 - <<'PY' || err "CRLF line endings"
+import os
+skip = {'.git', '__pycache__', 'ipk', 'apk', 'assets', 'static'}
+ext = {'.md', '.py', '.js', '.sh', '.json', '.yml', '.yaml', '.pot', '.po', '.txt', '.gitignore'}
+bad = []
+for root, dirs, files in os.walk('.'):
+    dirs[:] = [d for d in dirs if d not in skip]
+    for name in files:
+        p = os.path.join(root, name)
+        if os.path.splitext(name)[1] not in ext and name not in ('Makefile', '.gitignore', 'nx2-zeldanotes'):
+            continue
+        if b'\r' in open(p, 'rb').read():
+            bad.append(p)
+if bad:
+    raise SystemExit('CRLF in: %s' % ', '.join(bad))
+PY
 say "LF line endings OK"
 
 # 7. Atlas data pack presence (Makefile copies these at build time)
@@ -111,6 +124,17 @@ grep -q "procd_set_param pidfile /var/run/nx2-zeldanotes.pid" nx2-zeldanotes/fil
 grep -q 'PIDFILE = "/var/run/nx2-zeldanotes.pid"' luci-app-nx2-zeldanotes/root/usr/libexec/rpcd/nx2-zeldanotes \
 	|| err "rpcd missing pidfile support"
 say "LuCI RPC + procd pidfile contract OK"
+
+# 9a. Safety gate: disabled by default, no auto-enable on install
+grep -q "option enabled '0'" nx2-zeldanotes/files/etc/config/nx2-zeldanotes \
+	|| err "default config must have enabled=0"
+grep -q '"enabled": 0,' nx2-zeldanotes/files/usr/lib/nx2-zeldanotes/uci_config.py \
+	|| err "uci_config default enabled must be 0"
+if grep -Eq '/etc/init\.d/nx2-zeldanotes (enable|start)' nx2-zeldanotes/Makefile; then
+	err "postinst must not auto-enable or start the service"
+fi
+grep -q 'nintendo_block_check.py' nx2-zeldanotes/Makefile || err "Makefile missing nintendo_block_check.py"
+say "safety gate contract OK"
 
 # 9b. LuCI i18n PO template consistency + field descriptions
 PO=luci-app-nx2-zeldanotes/po/zh_Hans/nx2-zeldanotes.po
@@ -171,6 +195,7 @@ if [ -d tests ]; then
 	python3 tests/test_h2c_compat.py >/dev/null || err "h2c compat regression"
 	python3 tests/test_uci_smoke.py >/dev/null || err "UCI smoke test"
 	python3 tests/test_rpcd.py >/dev/null || err "rpcd unit test"
+	python3 tests/test_nintendo_block_check.py >/dev/null || err "Nintendo block gate test"
 	if command -v node >/dev/null 2>&1; then
 		node tests/test_luci_rpc.js >/dev/null || err "LuCI RPC payload test"
 	fi

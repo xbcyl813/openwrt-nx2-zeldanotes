@@ -3,12 +3,12 @@
 > [!WARNING]
 > **重要：对已破解的 Switch 2 主机，阻止其连接任天堂服务器是首要前提，请务必在部署本插件前完成！**
 >
-> 本插件只提供本地 Zelda Notes 服务，**本身不负责阻断主机联网**。如果主机仍能连上任天堂服务器，存在在线验证、账号/设备封禁等风险。请使用以下任一方案彻底阻断任天堂服务：
+> 本插件只提供本地 Zelda Notes 服务，**本身不负责阻断主机联网**。如果主机仍能连上任天堂服务器，存在**主机系统升级、在线验证、账号/设备封禁或屏蔽破解入口**等风险。请使用以下任一方案彻底阻断任天堂服务：
 >
 > 1. **推荐：配合 `luci-app-switch2-block`** —— 启用后按本文档配置 `list spoof_domain 'porter.local'` 与 `option spoof_ip '<路由器 IP>'`，同时由该插件阻断任天堂服务器域名/IP 并劫持主机 DNS；若已安装 `switch2-block` 但漏配 `porter.local`，本插件 LuCI 页面会提供「一键配置 switch2-block DNS」按钮（详见下文）；
 > 2. **或使用最新版 AdGuard Home** —— 导入并持续更新任天堂服务阻断规则，确保主机所有任天堂相关域名/IP 均被拦截，同时为 `porter.local` 配置指向路由器的本地 DNS 重写。
 >
-> 完成阻断后，再按下方步骤安装本插件，并确认 `porter.local` 解析到路由器本机 IP（可用 LuCI 页面上的 `PORTER.LOCAL DNS` 自检核对）。
+> **插件安装后默认不启用，也不会开机自启，必须手动启用。** 启用前插件会自动验证路由器是否已完全阻断任天堂服务器（内置与 `luci-app-switch2-block` 一致的 46 个域名清单）；若仍能连通，则拒绝启用并列出可连通域名与上述风险提示。完成阻断并通过预检后，再在 LuCI 页面手动勾选「Enable」并保存，同时确认 `porter.local` 解析到路由器本机 IP。
 
 本项目基于https://github.com/xiangpenpendexiaoye/zelda-notes-offline-nx2 重构，特感谢项目作者 xiangpenpendexiaoye 的出色工作！
 
@@ -21,7 +21,7 @@
 
 ## 前置条件
 
-1. **已阻断 Switch 2 连接任天堂服务器（安全前提，不可跳过）**：安装并配置 `luci-app-switch2-block`，或使用最新版 AdGuard Home 阻断任天堂服务（详见顶部警告）。
+1. **已阻断 Switch 2 连接任天堂服务器（安全前提，不可跳过）**：安装并配置 `luci-app-switch2-block`，或使用最新版 AdGuard Home 阻断任天堂服务（详见顶部警告）。此步未完成前，插件会拒绝启用。
 2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，不在本插件内）。
 3. 完成 `porter.local` 解析到路由器本机 IP：
    - 使用 `luci-app-switch2-block` 时配置 `list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`；若检测到 `switch2-block` 已启用但缺少该条，可在插件 LuCI 页面点击「一键配置 switch2-block DNS」自动补齐；
@@ -125,7 +125,7 @@ config service 'main'
 
 | 设置项 | 推荐默认 | 说明 | 应用时校验 |
 |---|---|---|---|
-| `enabled` | `1`（启用） | 开关本机服务 | 布尔值 |
+| `enabled` | `0`（安装后默认关闭） | 开关本机服务；设为 `1` 前必须通过任天堂服务器阻断预检 | 布尔值 + 阻断预检 |
 | `listen_addr` | `0.0.0.0` | 监听 IPv4；`0.0.0.0` 覆盖 LAN IP 与 spoof IP | 合法 IPv4；非 `0.0.0.0` 时必须是路由器本机 IP |
 | `advertise_host` | 留空（自动用 LAN IP） | 写入上传 URL / 手机页链接；配 `spoof_domain` 时可填 `porter.local`（注意：此时 PC 无法通过该链接打开手机页，详见下文） | 合法主机名或本机 IPv4；拒绝 `0.0.0.0`、`127.0.0.1`、`localhost` |
 | `grpc_port` | `6677` | Switch 2 Porter gRPC(h2c) 端口 | `1024-65535`，与 `http_port` 不同，不与系统保留端口或被占用端口冲突 |
@@ -151,6 +151,14 @@ config service 'main'
 - 若希望 PC 也能用 `porter.local` 访问，可在 PC 的 `hosts` 文件中添加 `<路由器 IP> porter.local`，或把 PC 的 DNS 手动指向 `switch2-block.global.spoof_ip`。
 
 **未部署 / 未启用 `luci-app-switch2-block` 时**，不存在 Switch 2 独立 DNS 通道：本插件 `dns_spoof=1` 会把 `porter.local` 写入路由器默认 dnsmasq（`/tmp/dnsmasq.d/nx2-zeldanotes.conf`），此时所有以路由器为 DNS 的设备（包括 PC）都能解析 `porter.local`。
+
+### 启用前安全预检（防止 Switch 2 连接任天堂）
+
+插件安装后 `enabled=0`，`postinst` 不执行 `enable` / `start`，**必须手动启用**。启用前由 `/usr/lib/nx2-zeldanotes/nintendo_block_check.py` 执行预检，域名清单与 `luci-app-switch2-block` 默认配置一致（39 个 `block_domain` + 7 个 ctest `spoof_domain`），并动态合并 `/etc/config/switch2-block` 中用户自定义的域名：
+
+- **已启用 `luci-app-switch2-block`**：按其 `test_redirect.sh` 的语义做全量域名重定向验证 —— `spoof_domain` 必须解析到 `spoof_ip`、`block_domain` 必须解析到 `127.0.0.1`、IPv6 被阻断，并检查 `Block_Switch2_` 防火墙规则已加载；全部通过才视为已阻断。
+- **未启用 `luci-app-switch2-block`**：从路由器默认 DNS 逐一解析上述全部域名（A / AAAA），对解析出的公网 IP 尝试 TCP 80 / 443 连接；只要任一域名可连通，即判定**未阻断**，拒绝启用并在 LuCI 页面列出可连通主机与风险提示（主机系统升级、在线验证或屏蔽破解入口）。此时请先部署 `luci-app-switch2-block`，或用最新版 AdGuard Home 等配置完整阻断规则。
+- 门禁同时作用于 LuCI「保存并应用」与 `/etc/init.d/nx2-zeldanotes start`；服务运行中若阻断规则被撤销，下次启动也会被拒绝。页面状态区的「任天堂服务器阻断」可随时点击「检测任天堂服务器阻断」手动复检。
 
 ### 不部署 `luci-app-switch2-block` 怎么办？
 

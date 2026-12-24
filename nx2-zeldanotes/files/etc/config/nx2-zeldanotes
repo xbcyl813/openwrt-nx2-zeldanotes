@@ -1,5 +1,5 @@
 config service 'main'
-	option enabled '1'
+	option enabled '0'
 	option listen_addr '0.0.0.0'
 	option advertise_host ''
 	option grpc_port '6677'

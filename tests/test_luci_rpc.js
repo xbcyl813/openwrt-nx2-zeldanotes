@@ -143,6 +143,7 @@ function walk(node, cb) {
 	const want = [
 		['get', {}],
 		['log', { lines: 60 }],
+		['check_nintendo_block', {}],
 		['action', { op: 'restart' }],
 		['action', { op: 'stop' }],
 		['action', { op: 'start' }],

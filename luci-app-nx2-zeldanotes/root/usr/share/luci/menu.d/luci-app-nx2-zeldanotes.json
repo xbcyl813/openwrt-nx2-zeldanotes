@@ -9,7 +9,7 @@
 		"depends": {
 			"acl": [ "luci-app-nx2-zeldanotes" ],
 			"ubus": {
-				"nx2-zeldanotes": [ "get", "set", "action", "log", "configure_block_dns" ]
+				"nx2-zeldanotes": [ "get", "set", "action", "log", "configure_block_dns", "check_nintendo_block" ]
 			}
 		}
 	}

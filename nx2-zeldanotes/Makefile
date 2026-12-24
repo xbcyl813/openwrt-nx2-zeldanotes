@@ -22,8 +22,9 @@ endef
 define Package/nx2-zeldanotes/description
  Self-hosted offline Zelda Notes server for The Legend of Zelda: Ocarina of Time
  (Switch 2). Speaks NPLN gRPC over cleartext h2c on :6677 and serves the phone
- UI + API on :6678. Requires a patched NUP and Porter.local DNS provided by
- luci-app-switch2-block; does not touch DNS, port 53 or port 80.
+ UI + API on :6678. Disabled by default: before enabling, the router must
+ block Nintendo servers (via luci-app-switch2-block or AdGuard Home); a
+ pre-enable check refuses to start if Nintendo hosts are reachable.
 endef
 
 define Package/nx2-zeldanotes/conffiles
@@ -33,7 +34,8 @@ endef
 define Package/nx2-zeldanotes/postinst
 #!/bin/sh
 if [ -z "$${IPKG_INSTROOT}" ]; then
-	/etc/init.d/nx2-zeldanotes enable >/dev/null 2>&1
+	# Deliberately NOT enabled on install: the user must verify Nintendo
+	# servers are blocked and explicitly enable the service in LuCI.
 	rm -rf /tmp/luci-indexcache /tmp/luci-modulecache/
 fi
 exit 0
@@ -58,6 +60,7 @@ define Package/nx2-zeldanotes/install
 	$(INSTALL_BIN) ./files/usr/bin/nx2-zeldanotes-server.py $(1)/usr/bin/nx2-zeldanotes-server
 	$(INSTALL_DATA) ./files/usr/lib/nx2-zeldanotes/grpc_compat.py $(1)/usr/lib/nx2-zeldanotes/
 	$(INSTALL_DATA) ./files/usr/lib/nx2-zeldanotes/uci_config.py $(1)/usr/lib/nx2-zeldanotes/
+	$(INSTALL_DATA) ./files/usr/lib/nx2-zeldanotes/nintendo_block_check.py $(1)/usr/lib/nx2-zeldanotes/
 	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/index.html $(1)/usr/share/nx2-zeldanotes/static/
 	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/style.css $(1)/usr/share/nx2-zeldanotes/static/
 	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/app.js $(1)/usr/share/nx2-zeldanotes/static/

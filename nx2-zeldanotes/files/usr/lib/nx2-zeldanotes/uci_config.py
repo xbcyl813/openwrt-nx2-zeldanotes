@@ -8,7 +8,7 @@ import os
 
 DEFAULT_CONFIG = "/etc/config/nx2-zeldanotes"
 DEFAULTS = {
-    "enabled": 1,
+    "enabled": 0,
     "listen_addr": "0.0.0.0",
     "advertise_host": "",
     "grpc_port": 6677,

@@ -28,6 +28,10 @@ os.makedirs(rpcd.BACKUP_DIR)
 calls = []
 rpcd.run = lambda cmd, timeout=5: (calls.append(cmd), "")[1]
 rpcd.pid = lambda: ""
+# No router / uci binary in unit tests: stub the safety gate to "blocked".
+rpcd.nintendo_block_check.check_block = lambda cache=True: {
+    "ok": True, "mode": "switch2-block", "checked": 46, "reachable": []}
+rpcd.nintendo_block_check.read_cache = lambda: None
 
 
 def main():
@@ -35,8 +39,8 @@ def main():
         f.write(rpcd.render_uci(rpcd.uci_config.load(rpcd.CONF)))
 
     assert set(json.loads(rpcd_main_reply("list"))) == {
-        "get", "set", "action", "log", "configure_block_dns"}
-    print("PASS 1: rpcd list advertises 5 methods")
+        "get", "set", "action", "log", "configure_block_dns", "check_nintendo_block"}
+    print("PASS 1: rpcd list advertises 6 methods")
 
     clean = rpcd.validate_updates({"grpc_port": 7677, "http_port": 7678, "enabled": True})
     assert clean["enabled"] == 1 and clean["grpc_port"] == 7677, clean
@@ -297,6 +301,25 @@ def main():
         rpcd.run, rpcd.run_rc = real_run, real_rc
         rpcd.BLOCK_CONF, rpcd.BLOCK_INIT = real_block_conf, real_block_init
     print("PASS 10: configure_block_dns is opt-in, idempotent and rolls back on failure")
+
+    real_gate = rpcd.nintendo_block_check.check_block
+    try:
+        rpcd.nintendo_block_check.check_block = lambda cache=True: {
+            "ok": False, "mode": "router-dns", "checked": 46,
+            "reachable": [{"domain": "nintendo.net", "ip": "13.107.42.14"}],
+            "state": {"enabled": False}}
+        try:
+            rpcd.validate_updates({"enabled": 1})
+        except ValueError as e:
+            assert "Nintendo servers are reachable" in str(e) and "nintendo.net" in str(e), str(e)
+        else:
+            raise AssertionError("enabling must be refused when Nintendo is reachable")
+        assert rpcd.validate_updates({"enabled": 0})["enabled"] == 0
+        v = rpcd.check_nintendo_block({})
+        assert v["ok"] is False and v["hint"] == rpcd.HINTS["nintendo_reachable"], v
+    finally:
+        rpcd.nintendo_block_check.check_block = real_gate
+    print("PASS 11: enabling is refused when Nintendo servers are reachable")
     print("ALL PASS")
 
 

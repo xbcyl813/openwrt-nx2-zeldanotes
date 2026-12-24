@@ -95,8 +95,11 @@ msgid "Enable"
 msgstr "启用"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Turn the local Zelda Notes server on or off. Recommended: enabled."
-msgstr "开启或关闭本机 Zelda Notes 服务。推荐默认：启用。"
+msgid ""
+"Turn the local Zelda Notes server on or off. Disabled by default on install; "
+"enabling is refused unless Nintendo servers are blocked first."
+msgstr ""
+"开启或关闭本机 Zelda Notes 服务。安装后默认关闭；若未先阻断任天堂服务器，将拒绝启用。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Listen address"
@@ -308,3 +311,41 @@ msgid ""
 msgstr ""
 "未启用 luci-app-switch2-block 时，不存在 Switch 2 独立 DNS 通道；porter.local 由路由器默认 DNS "
 "映射，所有以本路由器为 DNS 的设备（含 PC）均可解析。"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Not checked"
+msgstr "未检测"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "BLOCKED"
+msgstr "已阻断"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "REACHABLE (UNSAFE)"
+msgstr "可连通（危险）"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Nintendo servers"
+msgstr "任天堂服务器阻断"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Check Nintendo servers"
+msgstr "检测任天堂服务器阻断"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Reachable hosts"
+msgstr "可连通主机"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid ""
+"Nintendo servers are reachable from this router. Enabling the plugin is "
+"blocked: a patched Switch 2 connecting to Nintendo may receive a system "
+"update or have the homebrew entry point banned. Block Nintendo servers "
+"first with luci-app-switch2-block or the latest AdGuard Home."
+msgstr ""
+"路由器当前仍可连通任天堂服务器，已阻止启用本插件：已破解 Switch 2 一旦连接任天堂，可能导致系统升级或被屏蔽"
+"破解入口。请先使用 luci-app-switch2-block 或最新版 AdGuard Home 完全阻断任天堂服务器。"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "Nintendo servers are blocked; the plugin may be enabled."
+msgstr "任天堂服务器已被阻断，可以启用本插件。"

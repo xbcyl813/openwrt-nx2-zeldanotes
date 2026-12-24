@@ -3,7 +3,7 @@
 		"description": "Access to nx2-zeldanotes service configuration and status",
 		"read": {
 			"ubus": {
-				"nx2-zeldanotes": ["get", "log"],
+				"nx2-zeldanotes": ["get", "log", "check_nintendo_block"],
 				"service": ["status", "list"],
 				"system": ["info"]
 			},
