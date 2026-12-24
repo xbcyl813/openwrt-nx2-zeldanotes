@@ -1,8 +1,18 @@
 # nx2-zeldanotes — OpenWrt 插件
 
+> [!WARNING]
+> **重要：对已破解的 Switch 2 主机，阻止其连接任天堂服务器是首要前提，请务必在部署本插件前完成！**
+>
+> 本插件只提供本地 Zelda Notes 服务，**本身不负责阻断主机联网**。如果主机仍能连上任天堂服务器，存在在线验证、账号/设备封禁等风险。请使用以下任一方案彻底阻断任天堂服务：
+>
+> 1. **推荐：配合 `luci-app-switch2-block`** —— 启用后按本文档配置 `list spoof_domain 'porter.local'` 与 `option spoof_ip '<路由器 IP>'`，同时由该插件阻断任天堂服务器域名/IP 并劫持主机 DNS；
+> 2. **或使用最新版 AdGuard Home** —— 导入并持续更新任天堂服务阻断规则，确保主机所有任天堂相关域名/IP 均被拦截，同时为 `porter.local` 配置指向路由器的本地 DNS 重写。
+>
+> 完成阻断后，再按下方步骤安装本插件，并确认 `porter.local` 解析到路由器本机 IP（可用 LuCI 页面上的 `PORTER.LOCAL DNS` 自检核对）。
+
 本项目基于https://github.com/xiangpenpendexiaoye/zelda-notes-offline-nx2 重构，特感谢项目作者 xiangpenpendexiaoye 的出色工作！
 
-把 `zelda-notes-offline-nx2`（塞尔达传说：时之笛 Switch 2 版 Zelda Notes 本地服务端）移植到 OpenWrt 的三包插件。
+把 `zelda-notes-offline-nx2`（塞尔达传说：时之笛 Switch 2 版 Zelda Notes 本地服务端）移植到 OpenWrt 的插件。
 
 - **gRPC h2c :6677**：NPLN 明文 13 个 RPC（登录、appconfig、地图心跳、文档、排行榜、上传 URI 等）
 - **HTTP :6678**：手机页、`/api/full`、`/api/state`、`/api/db`、`/api/photos`、`/upload/<id>`、`/prepo`
@@ -11,11 +21,13 @@
 
 ## 前置条件
 
-1. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，不在本插件内）。
-2. 二选一完成 `porter.local` 解析：
-   - **推荐**：安装并配置 `luci-app-switch2-block`（`list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`）；或
-   - **不装 block switch2**：保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
-3. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`）。
+1. **已阻断 Switch 2 连接任天堂服务器（安全前提，不可跳过）**：安装并配置 `luci-app-switch2-block`，或使用最新版 AdGuard Home 阻断任天堂服务（详见顶部警告）。
+2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，不在本插件内）。
+3. 完成 `porter.local` 解析到路由器本机 IP：
+   - 使用 `luci-app-switch2-block` 时配置 `list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`；
+   - 使用 AdGuard Home 阻断时，在 AdGuard Home 添加 `porter.local` 指向路由器的本地 DNS 重写（或让主机 DNS 走路由器 dnsmasq 并启用本插件 `dns_spoof=1`）；
+   - 两者都不装时，保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
+4. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`，可运行 `scripts/install-nx2-zeldanotes-deps.sh` 一键补齐）。
 
 ## 四个包
 
@@ -129,6 +141,8 @@ config service 'main'
 - LuCI DNS 自检会从 Switch 2 实际使用的解析器（`switch2-block.global.spoof_ip`、`redirect_dns`、LAN IP 或本机 dnsmasq）探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
 
 ### 不部署 `luci-app-switch2-block` 怎么办？
+
+> **注意**：不装 `switch2-block` 并不意味着可以不阻断任天堂服务器。请改用最新版 AdGuard Home 等方案完成阻断，再按本小节配置 DNS 映射；否则已破解主机仍有联网风险。
 
 插件**本身完全可以独立运行**：`nx2-zeldanotes` 不依赖 `switch2-block`，安装后 `0.0.0.0:6677/6678` 立即监听，手机页可直接用 `http://<路由器 LAN IP>:6678/` 打开。
 
