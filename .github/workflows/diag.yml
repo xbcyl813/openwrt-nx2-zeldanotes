@@ -1,0 +1,39 @@
+name: DIAG SDK config
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Setup OpenWrt SDK
+        env:
+          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
+        run: |
+          BASE="https://downloads.openwrt.org/releases/24.10.5/targets/x86/64"
+          FILE=$(curl -sL "$BASE/" | grep -oE "openwrt-sdk-24\.10\.5-x86-64_gcc-[^\"']+\.tar\.(xz|zst)" | head -n1)
+          wget -q "$BASE/$FILE"
+          mkdir -p "$SDK_DIR"
+          tar -xf "$FILE" --strip-components=1 -C "$SDK_DIR"
+          rm -f "$FILE"
+          (cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a)
+      - name: Diagnose .config
+        env:
+          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
+        run: |
+          cd "$SDK_DIR"
+          PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m'
+          printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y $PKGS > .config
+          (make defconfig || true) > /tmp/defconfig.log 2>&1
+          echo "defconfig tail:"; tail -5 /tmp/defconfig.log
+          echo "config-package.in symbol lines: $(grep -cE '^[[:space:]]*(menu)?config PACKAGE_' tmp/.config-package.in)"
+          awk '/^[[:space:]]*(menu)?config PACKAGE_/ { s="CONFIG_" $$2 "=n"; if (s !~ /^CONFIG_PACKAGE_(python3|python3-sqlite3|rpcd|luci-base|nx2-zeldanotes|nx2-zeldanotes-atlas|luci-app-nx2-zeldanotes)=n$$/) print s }' tmp/.config-package.in > .config.min
+          echo "generated =n lines: $(grep -c '=n$' .config.min)"
+          grep -v '^CONFIG_PACKAGE_' .config >> .config.min
+          printf '%s\n' $PKGS >> .config.min
+          mv .config.min .config
+          echo "BEFORE conf: =n $(grep -c '^CONFIG_PACKAGE_.*=n$' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config)"
+          ./scripts/config/conf --defconfig=.config Config.in > /tmp/conf.log 2>&1
+          echo "AFTER conf: =n $(grep -c '^CONFIG_PACKAGE_.*=n$' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
+          echo "first =m lines:"; grep '^CONFIG_PACKAGE_.*=m$' .config | head -20
+          echo "conf warnings:"; grep 'warning:' /tmp/conf.log | head -20
