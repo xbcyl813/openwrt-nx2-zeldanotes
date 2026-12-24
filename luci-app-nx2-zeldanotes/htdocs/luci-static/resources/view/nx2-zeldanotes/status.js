@@ -24,6 +24,11 @@ return view.extend({
 			(listen && listen !== '0.0.0.0' && listen !== '::' ? listen : '') ||
 			status.lan_ip || location.hostname || listen;
 		var phoneUrl = 'http://' + phoneHost + ':' + status.config.http_port + '/';
+		var blockActive = status.dns.block_state && status.dns.block_state.enabled;
+		var dnsScopeHint = blockActive
+			? _('With luci-app-switch2-block active, porter.local is served only on the dedicated DNS channel bound to Switch 2. Other devices (including this PC) use the router default DNS; open the phone page via the router IP (e.g. <lan_ip>) instead.')
+			: _('Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; porter.local is mapped in the router default DNS and resolves for all devices using this router as DNS.');
+		dnsScopeHint = dnsScopeHint.replace('<lan_ip>', status.lan_ip || location.hostname);
 
 		var info = E('div', { 'class': 'cbi-section' }, [
 			E('h3', _('Status')),
@@ -40,6 +45,7 @@ return view.extend({
 				E('span', { 'class': 'label' }, _('Phone page') + ': '),
 				E('a', { 'href': phoneUrl }, phoneUrl)
 			]),
+			E('div', { 'style': 'font-size:12px;opacity:.8;margin-top:4px' }, dnsScopeHint),
 			E('div', {}, [
 				E('span', { 'class': 'label' }, _('Database') + ': '),
 				E('span', {}, status.db.size_bytes ? ('%d bytes').format(status.db.size_bytes) : (status.db.error || '-'))
@@ -106,7 +112,7 @@ return view.extend({
 		f = s.option(form.Value, 'advertise_host', _('Advertise host'));
 		f.default = '';
 		f.placeholder = _('auto (router LAN IP)');
-		f.description = _('Host placed in upload URLs and the phone page link. Leave empty (recommended) to auto-use the router LAN IP; set to porter.local when using switch2-block spoof_domain.');
+		f.description = _('Host placed in upload URLs and the phone page link. Leave empty (recommended) to auto-use the router LAN IP; set to porter.local when using switch2-block spoof_domain. Note: with switch2-block active, porter.local only resolves on Switch 2, so a PC cannot open that phone page link.');
 
 		f = s.option(form.Value, 'grpc_port', _('gRPC h2c port'));
 		f.datatype = 'port';

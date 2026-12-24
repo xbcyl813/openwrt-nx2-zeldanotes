@@ -127,7 +127,7 @@ config service 'main'
 |---|---|---|---|
 | `enabled` | `1`（启用） | 开关本机服务 | 布尔值 |
 | `listen_addr` | `0.0.0.0` | 监听 IPv4；`0.0.0.0` 覆盖 LAN IP 与 spoof IP | 合法 IPv4；非 `0.0.0.0` 时必须是路由器本机 IP |
-| `advertise_host` | 留空（自动用 LAN IP） | 写入上传 URL / 手机页链接；配 `spoof_domain` 时可填 `porter.local` | 合法主机名或本机 IPv4；拒绝 `0.0.0.0`、`127.0.0.1`、`localhost` |
+| `advertise_host` | 留空（自动用 LAN IP） | 写入上传 URL / 手机页链接；配 `spoof_domain` 时可填 `porter.local`（注意：此时 PC 无法通过该链接打开手机页，详见下文） | 合法主机名或本机 IPv4；拒绝 `0.0.0.0`、`127.0.0.1`、`localhost` |
 | `grpc_port` | `6677` | Switch 2 Porter gRPC(h2c) 端口 | `1024-65535`，与 `http_port` 不同，不与系统保留端口或被占用端口冲突 |
 | `http_port` | `6678` | 手机页与本地 API 端口 | 同上 |
 | `data_dir` | `/etc/nx2-zeldanotes` | SQLite 与照片目录；数据量大建议 USB 挂载点 | 绝对路径、禁 `..`、禁只读系统目录（`/rom`、`/proc`、`/sys`、`/dev`、`/usr`），父目录可写；位于闪存时提示改用 USB |
@@ -137,9 +137,20 @@ config service 'main'
 
 - 服务端 `--config <file>` 读取 UCI；命令行单项参数可覆盖。
 - `enabled=0` 时 init 直接返回；`conffiles` 保护配置在升级时不被覆盖。
-- 手机页：`http://<advertise_host 或 LAN IP>:6678/`；LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
+- 手机页：`http://<advertise_host 或 LAN IP>:6678/`；电脑请用路由器真实 IP 打开，例如 `http://192.168.10.51:6678/`。LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
 - LuCI DNS 自检会从 Switch 2 实际使用的解析器（`switch2-block.global.spoof_ip`、`redirect_dns`、LAN IP 或本机 dnsmasq）探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
 - **一键配置 `switch2-block` DNS**：当检测到 `luci-app-switch2-block` 已安装且启用、但 `spoof_domain` 中缺少 `porter.local` 时，DNS 警告区会显示「一键配置 switch2-block DNS」按钮。点击后仅执行幂等的 `uci add_list switch2-block.global.spoof_domain=porter.local` + `uci commit switch2-block`，随后 reload `switch2-block`（会短暂重启 dnsmasq/uhttpd/firewall，LuCI 页面可能瞬断）。执行前自动备份 `/etc/config/switch2-block` 到 `/tmp/switch2-block.nx2-zeldanotes.bak.<时间戳>`，失败时自动回滚；不会删除用户已有条目，卸载本插件时也不会改动 `switch2-block` 配置。
+
+### `porter.local` 只对 Switch 2 生效吗？PC 如何打开手机页？
+
+**仅在路由器上部署并启用了 `luci-app-switch2-block` 时，Switch 2 才有独立的 DNS 通道**：该插件按 `device` 中的 MAC 地址为 Switch 2 绑定固定 IP、专用 DNS 服务（`dhcp.nintendo_dns`，监听 `spoof_ip:53`）以及防火墙重定向规则；`spoof_domain` 中的 `porter.local` 只写入这个专用 DNS 实例。因此：
+
+- **Switch 2** 查询 `porter.local` → 得到 `spoof_ip`，可访问 `porter.local:6677` / `porter.local:6678`。
+- **电脑、手机等其它网络设备**仍然走路由器默认 dnsmasq（`network.lan.ipaddr:53`），其中没有 `porter.local` 记录（返回 `NXDOMAIN`），所以 **`http://porter.local:6678/` 在 PC 上打不开**。
+- **PC 访问手机页必须用路由器的真实 IP 地址**，例如 `http://192.168.10.51:6678/`（即 `network.lan.ipaddr`）。若 `spoof_ip`（如 `192.168.10.253`）也已绑定在路由器 LAN 接口上，`http://192.168.10.253:6678/` 同样可用，因为服务监听 `0.0.0.0`。推荐 `advertise_host` 留空（自动用 LAN IP），这样 LuCI 页面上的「Phone page」链接在 PC 上可直接点击打开。
+- 若希望 PC 也能用 `porter.local` 访问，可在 PC 的 `hosts` 文件中添加 `<路由器 IP> porter.local`，或把 PC 的 DNS 手动指向 `switch2-block.global.spoof_ip`。
+
+**未部署 / 未启用 `luci-app-switch2-block` 时**，不存在 Switch 2 独立 DNS 通道：本插件 `dns_spoof=1` 会把 `porter.local` 写入路由器默认 dnsmasq（`/tmp/dnsmasq.d/nx2-zeldanotes.conf`），此时所有以路由器为 DNS 的设备（包括 PC）都能解析 `porter.local`。
 
 ### 不部署 `luci-app-switch2-block` 怎么办？
 

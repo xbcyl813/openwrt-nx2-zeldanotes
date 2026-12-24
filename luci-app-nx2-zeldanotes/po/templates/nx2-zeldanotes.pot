@@ -116,7 +116,8 @@ msgstr ""
 msgid ""
 "Host placed in upload URLs and the phone page link. Leave empty "
 "(recommended) to auto-use the router LAN IP; set to porter.local when using "
-"switch2-block spoof_domain."
+"switch2-block spoof_domain. Note: with switch2-block active, porter.local "
+"only resolves on Switch 2, so a PC cannot open that phone page link."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -267,4 +268,19 @@ msgstr ""
 msgid ""
 "Failed to update switch2-block configuration; the previous configuration "
 "was restored."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid ""
+"With luci-app-switch2-block active, porter.local is served only on the "
+"dedicated DNS channel bound to Switch 2. Other devices (including this PC) "
+"use the router default DNS; open the phone page via the router IP "
+"(e.g. <lan_ip>) instead."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid ""
+"Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; "
+"porter.local is mapped in the router default DNS and resolves for all "
+"devices using this router as DNS."
 msgstr ""
