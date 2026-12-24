@@ -4,6 +4,7 @@ import importlib.util
 from importlib.machinery import SourceFileLoader
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -33,8 +34,9 @@ def main():
     with open(rpcd.CONF, "w", encoding="utf-8", newline="\n") as f:
         f.write(rpcd.render_uci(rpcd.uci_config.load(rpcd.CONF)))
 
-    assert set(json.loads(rpcd_main_reply("list"))) == {"get", "set", "action", "log"}
-    print("PASS 1: rpcd list advertises 4 methods")
+    assert set(json.loads(rpcd_main_reply("list"))) == {
+        "get", "set", "action", "log", "configure_block_dns"}
+    print("PASS 1: rpcd list advertises 5 methods")
 
     clean = rpcd.validate_updates({"grpc_port": 7677, "http_port": 7678, "enabled": True})
     assert clean["enabled"] == 1 and clean["grpc_port"] == 7677, clean
@@ -189,6 +191,112 @@ def main():
         rpcd.run = real_run
         rpcd._block_switch2_enabled, rpcd._local_dns_target = real_block, real_local_target
     print("PASS 9: dns_check supports standalone mode without switch2-block")
+
+    # One-click switch2-block DNS configuration: inspect, add idempotently,
+    # and roll back on failure without deleting any user entries.
+    real_run = rpcd.run
+    real_rc = rpcd.run_rc
+    real_block_conf = rpcd.BLOCK_CONF
+    real_block_init = rpcd.BLOCK_INIT
+    block_conf = os.path.join(tmp, "switch2-block")
+    rpcd.BLOCK_CONF = block_conf
+    rpcd.BLOCK_INIT = os.path.join(tmp, "init.d-switch2-block")
+    calls.clear()
+    fail_add = {"on": False}
+
+    def write_block(enabled="1", spoof="ctest.cdn.nintendo.net",
+                    block="nintendo.net", spoof_ip="192.168.10.253"):
+        lines = ["config global 'global'", "\toption enabled '%s'" % enabled]
+        if spoof_ip:
+            lines.append("\toption spoof_ip '%s'" % spoof_ip)
+        for d in spoof.split():
+            lines.append("\tlist spoof_domain '%s'" % d)
+        for d in block.split():
+            lines.append("\tlist block_domain '%s'" % d)
+        with open(block_conf, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(lines) + "\n")
+
+    def block_fields():
+        text = open(block_conf, encoding="utf-8").read()
+        def opt(name):
+            m = re.search(r"^\s*option\s+%s\s+'([^']*)'" % name, text, re.M)
+            return m.group(1) if m else ""
+        def lst(name):
+            return re.findall(r"^\s*list\s+%s\s+'([^']*)'" % name, text, re.M)
+        return opt, lst
+
+    def uci_sim(cmd, timeout=5):
+        rc, out = uci_rc_sim(cmd, timeout)
+        return "error: " + out if rc else out
+
+    def uci_rc_sim(cmd, timeout=10):
+        calls.append(cmd)
+        if cmd[0] == rpcd.BLOCK_INIT:
+            return 0, ""
+        if cmd[:1] != ["uci"]:
+            return 0, ""
+        if "get" in cmd:
+            if not os.path.isfile(block_conf):
+                return 1, "entry not found"
+            _, _, option = cmd[-1].split(".")
+            opt, lst = block_fields()
+            return 0, " ".join(lst(option)) if option in ("spoof_domain", "block_domain") else opt(option)
+        if "add_list" in cmd:
+            if fail_add["on"] or not os.path.isfile(block_conf):
+                return 1, "entry not found"
+            key, value = cmd[-1].split("=", 1)
+            option = key.split(".")[-1]
+            with open(block_conf, "a", encoding="utf-8", newline="\n") as f:
+                f.write("\tlist %s '%s'\n" % (option, value))
+            return 0, ""
+        if "commit" in cmd:
+            return 0, ""
+        return 0, ""
+
+    try:
+        rpcd.run = uci_sim
+        rpcd.run_rc = uci_rc_sim
+        if os.path.exists(block_conf):
+            os.remove(block_conf)
+        r = rpcd.configure_block_dns({})
+        assert r["ok"] is False and r["error"] == rpcd.HINTS["block_not_installed"], r
+
+        write_block(enabled="0")
+        r = rpcd.configure_block_dns({})
+        assert r["ok"] is False and r["error"] == rpcd.HINTS["block_disabled"], r
+
+        write_block(spoof_ip="")
+        r = rpcd.configure_block_dns({})
+        assert r["ok"] is False and r["error"] == rpcd.HINTS["block_no_spoof_ip"], r
+
+        write_block(spoof="ctest.cdn.nintendo.net", block="nintendo.net")
+        d = rpcd.dns_check(rpcd.uci_config.load(rpcd.CONF))
+        assert d["block_state"]["needs_config"] is True, d
+
+        calls.clear()
+        r = rpcd.configure_block_dns({})
+        assert r["ok"] is True and r["changed"] is True and os.path.isfile(r["backup"]), r
+        assert r["state"]["in_spoof_domain"] is True, r
+        _, lst = block_fields()
+        assert "porter.local" in lst("spoof_domain")
+        assert lst("block_domain") == ["nintendo.net"], "user entries must be preserved"
+        assert [rpcd.BLOCK_INIT, "reload"] in calls, calls
+
+        r2 = rpcd.configure_block_dns({})
+        assert r2["ok"] is True and r2["changed"] is False, r2
+        assert r2["error"] == rpcd.HINTS["block_no_change"], r2
+
+        write_block(spoof="ctest.cdn.nintendo.net", block="nintendo.net")
+        before = open(block_conf, encoding="utf-8").read()
+        fail_add["on"] = True
+        r3 = rpcd.configure_block_dns({})
+        fail_add["on"] = False
+        assert r3["ok"] is False and r3["error"] == rpcd.HINTS["block_failed"], r3
+        assert open(block_conf, encoding="utf-8").read() == before, "rollback failed"
+    finally:
+        rpcd.run, rpcd.run_rc = real_run, real_rc
+        rpcd.BLOCK_CONF, rpcd.BLOCK_INIT = real_block_conf, real_block_init
+    print("PASS 10: configure_block_dns is opt-in, idempotent and rolls back on failure")
     print("ALL PASS")
 
 

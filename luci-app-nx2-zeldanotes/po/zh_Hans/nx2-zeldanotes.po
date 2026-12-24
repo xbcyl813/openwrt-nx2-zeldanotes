@@ -250,3 +250,40 @@ msgid ""
 msgstr ""
 "「自动 DNS 映射」已关闭且未启用 luci-app-switch2-block。请勾选下方「自动 DNS 映射」或安装 "
 "luci-app-switch2-block。"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid ""
+"Add porter.local to switch2-block spoof_domain and reload DNS? The LuCI "
+"page may briefly disconnect."
+msgstr ""
+"将 porter.local 加入 switch2-block 的 spoof_domain 并重载 DNS？LuCI 页面可能会短暂断开。"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Configure switch2-block DNS"
+msgstr "一键配置 switch2-block DNS"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "luci-app-switch2-block is not installed on this router."
+msgstr "本路由器未安装 luci-app-switch2-block。"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "luci-app-switch2-block is installed but disabled. Enable it first."
+msgstr "已安装 luci-app-switch2-block 但未启用，请先启用它。"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "luci-app-switch2-block has no valid spoof_ip. Configure it first."
+msgstr "luci-app-switch2-block 未配置有效的 spoof_ip，请先配置。"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "porter.local added to switch2-block spoof_domain; DNS service reloaded."
+msgstr "已将 porter.local 加入 switch2-block 的 spoof_domain，并重载 DNS 服务。"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "porter.local is already in switch2-block spoof_domain; no changes needed."
+msgstr "porter.local 已在 switch2-block 的 spoof_domain 中，无需修改。"
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid ""
+"Failed to update switch2-block configuration; the previous configuration "
+"was restored."
+msgstr "更新 switch2-block 配置失败，已恢复原有配置。"

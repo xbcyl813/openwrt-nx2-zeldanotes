@@ -232,3 +232,39 @@ msgid ""
 "Auto DNS mapping is off and luci-app-switch2-block is not active. Enable "
 "'Auto DNS mapping' below or install luci-app-switch2-block."
 msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid ""
+"Add porter.local to switch2-block spoof_domain and reload DNS? The LuCI "
+"page may briefly disconnect."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Configure switch2-block DNS"
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "luci-app-switch2-block is not installed on this router."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "luci-app-switch2-block is installed but disabled. Enable it first."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "luci-app-switch2-block has no valid spoof_ip. Configure it first."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "porter.local added to switch2-block spoof_domain; DNS service reloaded."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "porter.local is already in switch2-block spoof_domain; no changes needed."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid ""
+"Failed to update switch2-block configuration; the previous configuration "
+"was restored."
+msgstr ""

@@ -11,7 +11,7 @@
 		},
 		"write": {
 			"ubus": {
-				"nx2-zeldanotes": ["set", "action"],
+				"nx2-zeldanotes": ["set", "action", "configure_block_dns"],
 				"service": ["start", "stop", "restart"]
 			},
 			"uci": ["nx2-zeldanotes"]

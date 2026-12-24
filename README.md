@@ -5,7 +5,7 @@
 >
 > 本插件只提供本地 Zelda Notes 服务，**本身不负责阻断主机联网**。如果主机仍能连上任天堂服务器，存在在线验证、账号/设备封禁等风险。请使用以下任一方案彻底阻断任天堂服务：
 >
-> 1. **推荐：配合 `luci-app-switch2-block`** —— 启用后按本文档配置 `list spoof_domain 'porter.local'` 与 `option spoof_ip '<路由器 IP>'`，同时由该插件阻断任天堂服务器域名/IP 并劫持主机 DNS；
+> 1. **推荐：配合 `luci-app-switch2-block`** —— 启用后按本文档配置 `list spoof_domain 'porter.local'` 与 `option spoof_ip '<路由器 IP>'`，同时由该插件阻断任天堂服务器域名/IP 并劫持主机 DNS；若已安装 `switch2-block` 但漏配 `porter.local`，本插件 LuCI 页面会提供「一键配置 switch2-block DNS」按钮（详见下文）；
 > 2. **或使用最新版 AdGuard Home** —— 导入并持续更新任天堂服务阻断规则，确保主机所有任天堂相关域名/IP 均被拦截，同时为 `porter.local` 配置指向路由器的本地 DNS 重写。
 >
 > 完成阻断后，再按下方步骤安装本插件，并确认 `porter.local` 解析到路由器本机 IP（可用 LuCI 页面上的 `PORTER.LOCAL DNS` 自检核对）。
@@ -24,7 +24,7 @@
 1. **已阻断 Switch 2 连接任天堂服务器（安全前提，不可跳过）**：安装并配置 `luci-app-switch2-block`，或使用最新版 AdGuard Home 阻断任天堂服务（详见顶部警告）。
 2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，不在本插件内）。
 3. 完成 `porter.local` 解析到路由器本机 IP：
-   - 使用 `luci-app-switch2-block` 时配置 `list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`；
+   - 使用 `luci-app-switch2-block` 时配置 `list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`；若检测到 `switch2-block` 已启用但缺少该条，可在插件 LuCI 页面点击「一键配置 switch2-block DNS」自动补齐；
    - 使用 AdGuard Home 阻断时，在 AdGuard Home 添加 `porter.local` 指向路由器的本地 DNS 重写（或让主机 DNS 走路由器 dnsmasq 并启用本插件 `dns_spoof=1`）；
    - 两者都不装时，保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
 4. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`，可运行 `scripts/install-nx2-zeldanotes-deps.sh` 一键补齐）。
@@ -139,6 +139,7 @@ config service 'main'
 - `enabled=0` 时 init 直接返回；`conffiles` 保护配置在升级时不被覆盖。
 - 手机页：`http://<advertise_host 或 LAN IP>:6678/`；LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
 - LuCI DNS 自检会从 Switch 2 实际使用的解析器（`switch2-block.global.spoof_ip`、`redirect_dns`、LAN IP 或本机 dnsmasq）探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
+- **一键配置 `switch2-block` DNS**：当检测到 `luci-app-switch2-block` 已安装且启用、但 `spoof_domain` 中缺少 `porter.local` 时，DNS 警告区会显示「一键配置 switch2-block DNS」按钮。点击后仅执行幂等的 `uci add_list switch2-block.global.spoof_domain=porter.local` + `uci commit switch2-block`，随后 reload `switch2-block`（会短暂重启 dnsmasq/uhttpd/firewall，LuCI 页面可能瞬断）。执行前自动备份 `/etc/config/switch2-block` 到 `/tmp/switch2-block.nx2-zeldanotes.bak.<时间戳>`，失败时自动回滚；不会删除用户已有条目，卸载本插件时也不会改动 `switch2-block` 配置。
 
 ### 不部署 `luci-app-switch2-block` 怎么办？
 

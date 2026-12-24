@@ -8,6 +8,7 @@ var callGet = rpc.declare({ object: 'nx2-zeldanotes', method: 'get', params: [],
 var callSet = rpc.declare({ object: 'nx2-zeldanotes', method: 'set', params: ['values', 'apply'], expect: { '': {} } });
 var callAction = rpc.declare({ object: 'nx2-zeldanotes', method: 'action', params: ['op'], expect: { '': {} } });
 var callLog = rpc.declare({ object: 'nx2-zeldanotes', method: 'log', params: ['lines'], expect: { '': {} } });
+var callConfigureBlockDns = rpc.declare({ object: 'nx2-zeldanotes', method: 'configure_block_dns', params: [], expect: { '': {} } });
 
 return view.extend({
 	load: function() {
@@ -47,9 +48,19 @@ return view.extend({
 
 		if (!status.dns.ok) {
 			var hint = _(status.dns.hint).replace('<lan_ip>', status.lan_ip || location.hostname);
-			body.appendChild(E('div', { 'class': 'alert-message warning' }, [
+			var warn = E('div', { 'class': 'alert-message warning' }, [
 				E('p', {}, hint)
-			]));
+			]);
+			if (status.dns.block_state && status.dns.block_state.needs_config) {
+				warn.appendChild(E('p', {}, E('button', { 'class': 'btn', 'click': function() {
+					if (!confirm(_('Add porter.local to switch2-block spoof_domain and reload DNS? The LuCI page may briefly disconnect.'))) return;
+					return callConfigureBlockDns().then(function(r) {
+						ui.addNotification(null, E('p', {}, _(r.error || (r.ok ? 'block_configured' : 'block_failed'))), r.ok ? 'info' : 'error');
+						if (r.ok) location.reload();
+					});
+				} }, _('Configure switch2-block DNS'))));
+			}
+			body.appendChild(warn);
 		}
 
 		var btns = E('div', { 'class': 'cbi-section' }, [
