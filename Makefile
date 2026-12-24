@@ -1,5 +1,7 @@
 VERSION:=1.0.0
 SDK_DIR?=~/openwrt-sdk
+REPO_DIR:=$(CURDIR)
+SDK_ABS:=$(abspath $(SDK_DIR))
 
 .PHONY: check sync build clean
 
@@ -18,8 +20,12 @@ build: sync
 	cd "$(SDK_DIR)" && \
 		PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m' && \
 		printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y CONFIG_ALL=n CONFIG_ALL_NONSHARED=n CONFIG_ALL_KMODS=n $$PKGS > .config && \
-		(make defconfig || true) && \
-		OPENWRT_BUILD=1 make -r -s prereq && \
+		make -r -s prepare-tmpinfo && \
+		make -r -s scripts/config/conf && \
+		./scripts/config/conf --defconfig=.config Config.in && \
+		python3 "$(REPO_DIR)/scripts/minimize-sdk-config.py" --sdk "$(SDK_ABS)" && \
+		mkdir -p staging_dir/target-*/stamp staging_dir/target-x86_64_musl/stamp && \
+		export GNU_HOST_NAME="$$(scripts/config.guess)" HOST_OS="$$(uname)" HOST_ARCH="$$(uname -m)" && \
 		OPENWRT_BUILD=1 make -r package/nx2-zeldanotes/compile V=s && \
 		OPENWRT_BUILD=1 make -r package/nx2-zeldanotes-atlas/compile V=s && \
 		OPENWRT_BUILD=1 make -r package/luci-app-nx2-zeldanotes/compile V=s
