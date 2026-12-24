@@ -7,3 +7,6 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+# 本地归档的编译产物（ipk / apk），不作为源码提交
+package/ipk/
+package/apk/
