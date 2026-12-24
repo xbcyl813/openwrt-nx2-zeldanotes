@@ -33,7 +33,10 @@ jobs:
           printf '%s\n' $PKGS >> .config.min
           mv .config.min .config
           echo "BEFORE conf: =n $(grep -c '^CONFIG_PACKAGE_.*=n$' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config)"
-          ./scripts/config/conf --defconfig=.config Config.in > /tmp/conf.log 2>&1
+          echo "kmod-aoe before conf: $(grep '^CONFIG_PACKAGE_kmod-aoe' .config)"
+          KCONFIG_WARN_UNKNOWN_SYMBOLS=1 ./scripts/config/conf --defconfig=.config Config.in > /tmp/conf.log 2>&1
+          echo "unknown count: $(grep -c 'unknown symbol' /tmp/conf.log)"
+          echo "first unknown:"; grep 'unknown symbol' /tmp/conf.log | head -20
           echo "AFTER conf: =n $(grep -c '^CONFIG_PACKAGE_.*=n$' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
           echo "first =m lines:"; grep '^CONFIG_PACKAGE_.*=m$' .config | head -20
           echo "conf warnings:"; grep 'warning:' /tmp/conf.log | head -20
