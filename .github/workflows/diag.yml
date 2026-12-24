@@ -17,16 +17,18 @@ jobs:
           tar -xf "$FILE" --strip-components=1 -C "$SDK_DIR"
           rm -f "$FILE"
           (cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a)
-      - name: Diagnose minimal config with CONFIG_ALL=n
+      - name: Check OPENWRT_BUILD=1 direct compile
         env:
           SDK_DIR: ${{ runner.temp }}/openwrt-sdk
         run: |
           cd "$SDK_DIR"
+          cp -r "$GITHUB_WORKSPACE/nx2-zeldanotes" package/
+          cp -r "$GITHUB_WORKSPACE/nx2-zeldanotes-atlas" package/
+          cp -r "$GITHUB_WORKSPACE/luci-app-nx2-zeldanotes" package/
           PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m'
-          printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y CONFIG_ALL=n CONFIG_ALL_NONSHARED=n CONFIG_ALL_KMODS=n $PKGS > .config
+          printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y CONFIG_ALL=n $PKGS > .config
           (make defconfig || true) > /tmp/defconfig.log 2>&1
-          echo "AFTER defconfig: ALL=$(grep '^CONFIG_ALL=' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
-          ./scripts/config/conf --defconfig=.config Config.in > /tmp/conf.log 2>&1
-          echo "AFTER conf: =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
-          echo "all =m lines:"; grep '^CONFIG_PACKAGE_.*=m$' .config
-          echo "all =y lines:"; grep '^CONFIG_PACKAGE_.*=y$' .config
+          echo "ALL lines:"; grep -n 'CONFIG_ALL' .config | head -10
+          echo "package-m in .config: $(grep -c '^CONFIG_PACKAGE_.*=m$' .config)"
+          echo "=== dry-run direct compile ==="
+          OPENWRT_BUILD=1 make -r -n package/nx2-zeldanotes/compile 2>&1 | grep -oE "Entering directory '[^']+'" | sed "s|.*/openwrt-sdk/||" | sort -u | head -40
