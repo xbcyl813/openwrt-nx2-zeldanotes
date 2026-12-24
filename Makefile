@@ -19,7 +19,7 @@ build: sync
 		PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m' && \
 		printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y CONFIG_ALL=n CONFIG_ALL_NONSHARED=n CONFIG_ALL_KMODS=n $$PKGS > .config && \
 		(make defconfig || true) && \
-		make -r -s prereq && \
+		OPENWRT_BUILD=1 make -r -s prereq && \
 		OPENWRT_BUILD=1 make -r package/nx2-zeldanotes/compile V=s && \
 		OPENWRT_BUILD=1 make -r package/nx2-zeldanotes-atlas/compile V=s && \
 		OPENWRT_BUILD=1 make -r package/luci-app-nx2-zeldanotes/compile V=s
