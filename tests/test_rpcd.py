@@ -89,23 +89,45 @@ def main():
     assert any(n.startswith("zeldanotes.db.bak.") for n in os.listdir(db_dir)), os.listdir(db_dir)
     print("PASS 5: reset_db renames DB files to .bak.<ts> (non-destructive)")
 
-    # DNS check must not mistake the resolver's "Address: 127.0.0.1:53" line
-    # for an actual porter.local answer (NXDOMAIN false positive).
+    # DNS check must probe the Switch 2 resolver (spoof_ip), ignore the
+    # resolver's "Address: 127.0.0.1:53" line, and reject 127.0.0.1 answers
+    # (that would be the console's own loopback, not the router).
     real_run = rpcd.run
     try:
+        def fake_run(cmd, timeout=5):
+            if cmd[:1] == ["uci"]:
+                return "192.168.10.253" if cmd[-1] == "switch2-block.global.spoof_ip" else ""
+            if cmd[:1] == ["ip"]:
+                return ("5: br-lan    inet 192.168.10.51/24 brd 192.168.10.255 scope global br-lan\n"
+                        "    inet 192.168.10.253/24 brd 192.168.10.255 scope global secondary br-lan\n")
+            if cmd[:1] == ["nslookup"]:
+                if cmd[-1] == "192.168.10.253":
+                    return ("Server:\t192.168.10.253\nAddress:\t192.168.10.253:53\n\n"
+                            "Name:\tporter.local\nAddress: 192.168.10.253\n")
+                return ("Server:\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n"
+                        "** server can't find porter.local: NXDOMAIN\n")
+            return ""
+        rpcd.run = fake_run
+        d = rpcd.dns_check(rpcd.uci_config.load(rpcd.CONF))
+        assert d["ok"] is True and d["answers"] == ["192.168.10.253"], d
+        assert d["resolver"] == "192.168.10.253", d
+
         rpcd.run = lambda cmd, timeout=5: (
             "Server:\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n"
-            "** server can't find porter.local: NXDOMAIN\n")
+            "Name:\tporter.local\nAddress: 127.0.0.1\n") if cmd[:1] == ["nslookup"] else ""
         d = rpcd.dns_check(rpcd.uci_config.load(rpcd.CONF))
-        assert d["ok"] is False and d["answers"] == [], d
+        assert d["ok"] is False and "block_domain" in d["hint"], d
+
+        # dnsmasq can emit a local answer plus an upstream NXDOMAIN note.
         rpcd.run = lambda cmd, timeout=5: (
-            "Server:\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n"
-            "Name:\tporter.local\nAddress: 192.168.10.51\n")
+            "Server:\t192.168.10.253\nAddress:\t192.168.10.253:53\n\n"
+            "Name:\tporter.local\nAddress: 192.168.10.253\n\n"
+            "** server can't find porter.local: NXDOMAIN\n") if cmd[:1] == ["nslookup"] else ""
         d = rpcd.dns_check(rpcd.uci_config.load(rpcd.CONF))
-        assert d["ok"] is True and d["answers"] == ["192.168.10.51"], d
+        assert d["ok"] is True and d["answers"] == ["192.168.10.253"], d
     finally:
         rpcd.run = real_run
-    print("PASS 6: dns_check ignores DNS server address and detects NXDOMAIN")
+    print("PASS 6: dns_check uses Switch 2 resolver and rejects loopback/NXDOMAIN answers")
     print("ALL PASS")
 
 

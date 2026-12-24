@@ -3,6 +3,7 @@
 import ipaddress
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -72,25 +73,86 @@ def read_log(n=60):
     return lines[-n:]
 
 
+def _parse_nslookup_ips(out):
+    # dnsmasq may print a local "Address:" answer and still mention an upstream
+    # NXDOMAIN in the same output, so parse answers instead of bailing on the
+    # error string; NXDOMAIN with no answer lines naturally yields [].
+    ips = []
+    for line in out.splitlines():
+        parts = line.strip().split(":", 1)
+        if len(parts) != 2 or parts[0].strip().lower() != "address":
+            continue
+        candidate = parts[1].strip().split()[0] if parts[1].strip() else ""
+        try:
+            # ipaddress rejects "127.0.0.1:53" (the DNS server line)
+            # while accepting real IPv4/IPv6 answers such as "::1".
+            ip = str(ipaddress.ip_address(candidate))
+        except ValueError:
+            continue
+        if ip not in ips:
+            ips.append(ip)
+    return ips
+
+
+def _is_router_ip(ip, local_ips):
+    if local_ips:
+        return ip in local_ips
+    return not ipaddress.ip_address(ip).is_loopback
+
+
 def dns_check(cfg):
+    # Switch 2 queries the dnsmasq instance created by luci-app-switch2-block
+    # (usually on spoof_ip 192.168.10.253), not necessarily 127.0.0.1.
+    # Probe all plausible resolvers and require an answer pointing back to
+    # this router: 127.0.0.1 is the console's own loopback, never our server.
+    resolvers = []
+    for cmd in (
+        ["uci", "-q", "get", "switch2-block.global.spoof_ip"],
+        ["uci", "-q", "get", "switch2-block.global.redirect_dns"],
+        ["uci", "-q", "get", "network.lan.ipaddr"],
+    ):
+        val = run(cmd).strip()
+        try:
+            ipaddress.ip_address(val)
+        except ValueError:
+            continue
+        if val not in resolvers:
+            resolvers.append(val)
     target = cfg["listen_addr"]
     if target == "0.0.0.0":
         target = "127.0.0.1"
-    out = run(["nslookup", "porter.local", target])
-    ips = []
-    if not any(err in out for err in ("NXDOMAIN", "SERVFAIL", "REFUSED")):
-        for line in out.splitlines():
-            parts = line.strip().split(":", 1)
-            if len(parts) == 2 and parts[0].strip().lower() == "address":
-                candidate = parts[1].strip().split()[0] if parts[1].strip() else ""
-                try:
-                    # ipaddress rejects "127.0.0.1:53" (the DNS server line)
-                    # while accepting real IPv4/IPv6 answers such as "::1".
-                    ips.append(str(ipaddress.ip_address(candidate)))
-                except ValueError:
-                    continue
-    return {"ok": bool(ips), "answers": ips, "raw": out[-600:],
-            "hint": "Add 'list spoof_domain porter.local' to luci-app-switch2-block if missing."}
+    for extra in (target, "127.0.0.1"):
+        if extra not in resolvers:
+            resolvers.append(extra)
+
+    local_ips = set()
+    for line in run(["ip", "-4", "-o", "addr", "show", "scope", "global"]).splitlines():
+        for m in re.finditer(r"\binet\s+(\d+\.\d+\.\d+\.\d+)/", line):
+            local_ips.add(m.group(1))
+
+    all_ips, answers, raw, used = [], [], "", ""
+    for resolver in resolvers:
+        out = run(["nslookup", "porter.local", resolver])
+        raw = out[-600:]
+        ips = _parse_nslookup_ips(out)
+        for ip in ips:
+            if ip not in all_ips:
+                all_ips.append(ip)
+        good = [ip for ip in ips if _is_router_ip(ip, local_ips)]
+        if good:
+            answers, used = good, resolver
+            break
+    ok = bool(answers)
+    if ok:
+        hint = ""
+    elif any(ipaddress.ip_address(ip).is_loopback for ip in all_ips):
+        hint = ("porter.local resolves to 127.0.0.1 (console loopback); "
+                "move it from block_domain to spoof_domain in luci-app-switch2-block.")
+    else:
+        hint = ("Add 'list spoof_domain porter.local' to luci-app-switch2-block "
+                "(not block_domain) and listen on 0.0.0.0 or the spoof IP.")
+    return {"ok": ok, "answers": answers, "raw": raw, "hint": hint,
+            "resolver": used, "local_ips": sorted(local_ips)}
 
 
 def db_info(cfg):
