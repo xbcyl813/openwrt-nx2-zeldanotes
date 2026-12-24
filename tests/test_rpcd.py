@@ -88,6 +88,24 @@ def main():
     assert not os.path.exists(os.path.join(db_dir, "zeldanotes.db"))
     assert any(n.startswith("zeldanotes.db.bak.") for n in os.listdir(db_dir)), os.listdir(db_dir)
     print("PASS 5: reset_db renames DB files to .bak.<ts> (non-destructive)")
+
+    # DNS check must not mistake the resolver's "Address: 127.0.0.1:53" line
+    # for an actual porter.local answer (NXDOMAIN false positive).
+    real_run = rpcd.run
+    try:
+        rpcd.run = lambda cmd, timeout=5: (
+            "Server:\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n"
+            "** server can't find porter.local: NXDOMAIN\n")
+        d = rpcd.dns_check(rpcd.uci_config.load(rpcd.CONF))
+        assert d["ok"] is False and d["answers"] == [], d
+        rpcd.run = lambda cmd, timeout=5: (
+            "Server:\t127.0.0.1\nAddress:\t127.0.0.1:53\n\n"
+            "Name:\tporter.local\nAddress: 192.168.10.51\n")
+        d = rpcd.dns_check(rpcd.uci_config.load(rpcd.CONF))
+        assert d["ok"] is True and d["answers"] == ["192.168.10.51"], d
+    finally:
+        rpcd.run = real_run
+    print("PASS 6: dns_check ignores DNS server address and detects NXDOMAIN")
     print("ALL PASS")
 
 

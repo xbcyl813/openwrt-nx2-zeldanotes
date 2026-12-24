@@ -56,7 +56,7 @@ class Map {
 		const o = this.options[name];
 		return o ? [o, 'main'] : null;
 	}
-	render() { return E('div', { map: true }); }
+	render() { return Promise.resolve(E('div', { map: true })); }
 }
 const form = { Map, NamedSection: function() {}, Flag: 1, Value: 2, ListValue: 3 };
 const view = { extend: (o) => o };
@@ -86,7 +86,7 @@ function walk(node, cb) {
 
 (async () => {
 	await page.load();
-	const tree = page.render([status, { lines: ['line1', 'line2'] }]);
+	const tree = await page.render([status, { lines: ['line1', 'line2'] }]);
 	const buttons = [];
 	walk(tree, (n) => { if (n.tag === 'button' && typeof n.attrs.click === 'function') buttons.push(n); });
 	for (const b of buttons) await b.attrs.click();

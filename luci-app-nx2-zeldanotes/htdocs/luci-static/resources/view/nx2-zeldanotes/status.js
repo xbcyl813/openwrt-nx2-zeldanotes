@@ -119,6 +119,8 @@ return view.extend({
 				(logs.lines || []).join('\n'))
 		]);
 
-		return E('div', {}, [ info, body, btns, m.render(), logBox ]);
+		return m.render().then(function(mapEl) {
+			return E('div', {}, [ info, body, btns, mapEl, logBox ]);
+		});
 	}
 });
