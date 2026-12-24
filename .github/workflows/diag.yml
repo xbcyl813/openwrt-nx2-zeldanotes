@@ -29,6 +29,9 @@ jobs:
           echo "config-package.in symbol lines: $(grep -cE '^[[:space:]]*(menu)?config PACKAGE_' tmp/.config-package.in)"
           awk '/^[[:space:]]*(menu)?config PACKAGE_/ { s="CONFIG_" $2 "=n"; if (s !~ /^CONFIG_PACKAGE_(python3|python3-sqlite3|rpcd|luci-base|nx2-zeldanotes|nx2-zeldanotes-atlas|luci-app-nx2-zeldanotes)=n$/) print s }' tmp/.config-package.in > .config.min
           echo "generated =n lines: $(grep -c '=n$' .config.min)"
+          echo "first generated lines:"; head -8 .config.min
+          echo "aoe in config-package.in:"; grep -n 'aoe' tmp/.config-package.in | head -5
+          echo "aoe in .config.min:"; grep -n 'aoe' .config.min | head -5
           grep -v '^CONFIG_PACKAGE_' .config >> .config.min
           printf '%s\n' $PKGS >> .config.min
           mv .config.min .config
