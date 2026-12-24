@@ -43,6 +43,8 @@ class Map {
 	section(cls, name) {
 		const sec = {
 			option: (otype, key) => {
+				if (!otype)
+					throw new Error('invalid form widget class for option ' + key);
 				const o = { key, formvalue: () => sample[key], value() {} };
 				this.options[key] = o;
 				return o;
@@ -56,7 +58,7 @@ class Map {
 	}
 	render() { return E('div', { map: true }); }
 }
-const form = { Map, NamedSection: function() {}, Flag: 1, Value: 2, List: 3 };
+const form = { Map, NamedSection: function() {}, Flag: 1, Value: 2, ListValue: 3 };
 const view = { extend: (o) => o };
 const ui = { addNotification() {} };
 const location = { reload() {} };

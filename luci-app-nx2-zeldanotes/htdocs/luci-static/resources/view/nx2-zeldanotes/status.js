@@ -92,7 +92,7 @@ return view.extend({
 		f.description = _('SQLite database and uploaded photos; put on USB storage to spare flash');
 		f = s.option(form.Value, 'max_msg_mb', _('Max gRPC message (MB)'));
 		f.datatype = 'range(1,64)';
-		f = s.option(form.List, 'upload_scheme', _('Upload URL scheme'));
+		f = s.option(form.ListValue, 'upload_scheme', _('Upload URL scheme'));
 		f.value('https', 'https');
 		f.value('http', 'http');
 
