@@ -31,8 +31,9 @@
 
 本机无 OpenWrt SDK 时，直接把本目录推到 GitHub，`.github/workflows/build.yml` 会在 GitHub Actions 上按矩阵编译：
 
-- `24.10.5` → `.ipk`
-- `25.12.6` → `.apk`
+- `24.10.5` → `.ipk`，`25.12.6` → `.apk`
+- `packages` job：产出三个独立安装包（自动从官方源拉取 `python3`、`python3-sqlite3` 依赖）
+- `firmware` job：用 Image Builder 把 `luci`、`python3`、`python3-sqlite3` 与三个插件包一起预装进 `x86/64` 的 squashfs sysupgrade 固件（内置文件不占 overlay，刷机即用）
 
 本地有 SDK 时：
 
