@@ -17,29 +17,16 @@ jobs:
           tar -xf "$FILE" --strip-components=1 -C "$SDK_DIR"
           rm -f "$FILE"
           (cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a)
-      - name: Diagnose .config
+      - name: Diagnose minimal config with CONFIG_ALL=n
         env:
           SDK_DIR: ${{ runner.temp }}/openwrt-sdk
         run: |
           cd "$SDK_DIR"
           PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m'
-          printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y $PKGS > .config
+          printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y CONFIG_ALL=n CONFIG_ALL_NONSHARED=n CONFIG_ALL_KMODS=n $PKGS > .config
           (make defconfig || true) > /tmp/defconfig.log 2>&1
-          echo "defconfig tail:"; tail -5 /tmp/defconfig.log
-          echo "config-package.in symbol lines: $(grep -cE '^[[:space:]]*(menu)?config PACKAGE_' tmp/.config-package.in)"
-          awk '/^[[:space:]]*(menu)?config PACKAGE_/ { s="CONFIG_" $2 "=n"; if (s !~ /^CONFIG_PACKAGE_(python3|python3-sqlite3|rpcd|luci-base|nx2-zeldanotes|nx2-zeldanotes-atlas|luci-app-nx2-zeldanotes)=n$/) print s }' tmp/.config-package.in > .config.min
-          echo "generated =n lines: $(grep -c '=n$' .config.min)"
-          echo "first generated lines:"; head -8 .config.min
-          echo "aoe in config-package.in:"; grep -n 'aoe' tmp/.config-package.in | head -5
-          echo "aoe in .config.min:"; grep -n 'aoe' .config.min | head -5
-          grep -v '^CONFIG_PACKAGE_' .config >> .config.min
-          printf '%s\n' $PKGS >> .config.min
-          mv .config.min .config
-          echo "BEFORE conf: =n $(grep -c '^CONFIG_PACKAGE_.*=n$' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config)"
-          echo "kmod-aoe before conf: $(grep '^CONFIG_PACKAGE_kmod-aoe' .config)"
-          KCONFIG_WARN_UNKNOWN_SYMBOLS=1 ./scripts/config/conf --defconfig=.config Config.in > /tmp/conf.log 2>&1
-          echo "unknown count: $(grep -c 'unknown symbol' /tmp/conf.log)"
-          echo "first unknown:"; grep 'unknown symbol' /tmp/conf.log | head -20
-          echo "AFTER conf: =n $(grep -c '^CONFIG_PACKAGE_.*=n$' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
-          echo "first =m lines:"; grep '^CONFIG_PACKAGE_.*=m$' .config | head -20
-          echo "conf warnings:"; grep 'warning:' /tmp/conf.log | head -20
+          echo "AFTER defconfig: ALL=$(grep '^CONFIG_ALL=' .config) =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
+          ./scripts/config/conf --defconfig=.config Config.in > /tmp/conf.log 2>&1
+          echo "AFTER conf: =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"
+          echo "all =m lines:"; grep '^CONFIG_PACKAGE_.*=m$' .config
+          echo "all =y lines:"; grep '^CONFIG_PACKAGE_.*=y$' .config
