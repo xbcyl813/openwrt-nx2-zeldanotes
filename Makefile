@@ -19,7 +19,7 @@ build: sync
 		make -r -s prepare-tmpinfo && \
 		PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m' && \
 		awk '/^config PACKAGE_/ { s="CONFIG_" $$2 "=n"; if (s !~ /^CONFIG_PACKAGE_(python3|python3-sqlite3|rpcd|luci-base|nx2-zeldanotes|nx2-zeldanotes-atlas|luci-app-nx2-zeldanotes)=n$$/) print s }' tmp/.config-package.in > .config && \
-		printf '%s\n' $$PKGS >> .config && \
+		printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y $$PKGS >> .config && \
 		make package/nx2-zeldanotes/compile V=s && \
 		make package/nx2-zeldanotes-atlas/compile V=s && \
 		make package/luci-app-nx2-zeldanotes/compile V=s
