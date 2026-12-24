@@ -108,6 +108,51 @@ grep -q 'PIDFILE = "/var/run/nx2-zeldanotes.pid"' luci-app-nx2-zeldanotes/root/u
 	|| err "rpcd missing pidfile support"
 say "LuCI RPC + procd pidfile contract OK"
 
+# 9b. LuCI i18n PO template consistency
+PO=luci-app-nx2-zeldanotes/po/zh_Hans/nx2-zeldanotes.po
+POT=luci-app-nx2-zeldanotes/po/templates/nx2-zeldanotes.pot
+if [ -f "$PO" ] && [ -f "$POT" ]; then
+	python3 - "$PO" "$POT" "$STATUS" <<'PY' || err "i18n PO/POT consistency"
+import ast, re, sys
+def parse(path):
+    entries, cur, field = [], None, None
+    for raw in open(path, encoding='utf-8'):
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('msgid '):
+            if cur is not None: entries.append(cur)
+            cur = {'msgid': ast.literal_eval(line[6:]), 'msgstr': ''}
+            field = 'msgid'
+        elif line.startswith('msgstr '):
+            field = 'msgstr'
+            cur[field] += ast.literal_eval(line[7:])
+        elif line.startswith('"') and cur is not None:
+            cur[field] += ast.literal_eval(line)
+    if cur is not None: entries.append(cur)
+    return {e['msgid']: e['msgstr'] for e in entries if e['msgid']}
+
+po, pot = parse(sys.argv[1]), parse(sys.argv[2])
+if not all(po.values()):
+    sys.exit('empty zh_Hans translation entry')
+src = open(sys.argv[3], encoding='utf-8').read()
+literals = set(re.findall(r"_\('([^']+)'\)", src))
+if not literals:
+    sys.exit('no translatable strings found in status.js')
+for s in literals:
+    if s not in po:
+        sys.exit('missing zh_Hans translation for %r' % s)
+for s in po:
+    if s not in literals and 'porter.local resolves' not in s and "Add 'list spoof_domain" not in s:
+        sys.exit('stale translation entry: %r' % s)
+if set(po) != set(pot):
+    sys.exit('PO and POT msgid sets differ')
+PY
+	say "LuCI i18n PO/POT OK"
+else
+	err "missing zh_Hans PO or POT template"
+fi
+
 # 10. Local regression tests (when the tests/ directory is present)
 if [ -d tests ]; then
 	python3 tests/test_h2c_compat.py >/dev/null || err "h2c compat regression"

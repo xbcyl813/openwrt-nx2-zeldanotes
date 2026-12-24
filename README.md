@@ -17,22 +17,23 @@
    - `option spoof_ip '<路由器 LAN IP 或专用 IP>'`
 3. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`）。
 
-## 三个包
+## 四个包
 
 | 包 | 内容 | 依赖 | 体积 |
 |---|---|---|---|
 | `nx2-zeldanotes` | 服务端 `/usr/bin/nx2-zeldanotes-server`、`grpc_compat.py`、`uci_config.py`、手机页三件套、UCI、procd init | `+python3 +python3-sqlite3` | ~385 KB |
 | `nx2-zeldanotes-atlas` | 8.19 MB 图鉴/地图/UI 静态素材（可选；不装则图鉴页为空） | `+nx2-zeldanotes` | ~8.2 MB |
-| `luci-app-nx2-zeldanotes` | LuCI 管理页 + Python rpcd 后端 + menu/ACL | `+nx2-zeldanotes +luci-base +rpcd` | ~31 KB |
+| `luci-app-nx2-zeldanotes` | LuCI 管理页 + Python rpcd 后端 + menu/ACL（英文界面） | `+nx2-zeldanotes +luci-base +rpcd` | ~31 KB |
+| `luci-i18n-nx2-zeldanotes-zh-cn` | LuCI 简体中文语言包（可选，独立安装） | `+luci-app-nx2-zeldanotes` | ~2 KB |
 
-全部 `PKG_ARCH:=all`（纯脚本/数据）。
+全部 `PKG_ARCH:=all`（纯脚本/数据）。翻译源文件在 `luci-app-nx2-zeldanotes/po/zh_Hans/nx2-zeldanotes.po`，模板在 `po/templates/nx2-zeldanotes.pot`；新增其它语言只需添加 `po/<LuCI语言码>/*.po` 即可由 `luci.mk` 自动生成 `luci-i18n-nx2-zeldanotes-<lang>` 包。
 
 ## 编译
 
 本机无 OpenWrt SDK 时，直接把本目录推到 GitHub，`.github/workflows/build.yml` 会在 GitHub Actions 上按矩阵编译：
 
 - `24.10.5` → `.ipk`，`25.12.6` → `.apk`
-- `packages` job：产出三个独立安装包（自动从官方源拉取 `python3`、`python3-sqlite3` 依赖）
+- `packages` job：产出四个独立安装包（含单独的简体中文语言包；自动从官方源拉取 `python3`、`python3-sqlite3` 依赖）
 - `firmware` job：用 Image Builder 把 `luci`、`python3`、`python3-sqlite3` 与三个插件包一起预装进 `x86/64` 的 squashfs sysupgrade 固件（内置文件不占 overlay，刷机即用）
 
 本地有 SDK 时：
@@ -47,7 +48,9 @@ make build SDK_DIR=/path/to/openwrt-sdk
 
 ```sh
 opkg install nx2-zeldanotes_*.ipk nx2-zeldanotes-atlas_*.ipk luci-app-nx2-zeldanotes_*.ipk
+opkg install luci-i18n-nx2-zeldanotes-zh-cn_*.ipk   # 可选：简体中文界面
 # 或 25.12+: apk add --allow-untrusted .../*.apk
+# apk add --allow-untrusted luci-i18n-nx2-zeldanotes-zh-cn-*.apk
 /etc/init.d/nx2-zeldanotes enable
 /etc/init.d/nx2-zeldanotes start
 sh scripts/check-nx2-zeldanotes-deps.sh   # 设备侧依赖与运行态自检
@@ -72,7 +75,8 @@ config service 'main'
 
 - 服务端 `--config <file>` 读取 UCI；命令行单项参数可覆盖。
 - `enabled=0` 时 init 直接返回；`conffiles` 保护配置在升级时不被覆盖。
-- 手机页：`http://<spoof_ip>:6678/`；LuCI DNS 自检执行 `nslookup porter.local <spoof_ip>`。
+- 手机页：`http://<spoof_ip>:6678/`；LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
+- LuCI DNS 自检会从 `switch2-block.global.spoof_ip` 等 Switch 2 实际使用的解析器探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
 
 ## 本地验证（不需要 SDK / 路由器）
 

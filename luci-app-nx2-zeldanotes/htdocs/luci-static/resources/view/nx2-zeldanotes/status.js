@@ -19,6 +19,11 @@ return view.extend({
 		var status = data[0], logs = data[1] || {};
 		var m, s, f;
 		var body = E('div', { 'class': 'cbi-section' });
+		var listen = status.config.listen_addr || '';
+		var phoneHost = status.config.advertise_host ||
+			(listen && listen !== '0.0.0.0' && listen !== '::' ? listen : '') ||
+			status.lan_ip || location.hostname || listen;
+		var phoneUrl = 'http://' + phoneHost + ':' + status.config.http_port + '/';
 
 		var info = E('div', { 'class': 'cbi-section' }, [
 			E('h3', _('Status')),
@@ -33,8 +38,7 @@ return view.extend({
 			]),
 			E('div', {}, [
 				E('span', { 'class': 'label' }, _('Phone page') + ': '),
-				E('a', { 'href': 'http://' + (status.config.advertise_host || status.config.listen_addr) + ':' + status.config.http_port + '/' },
-					'http://' + (status.config.advertise_host || status.config.listen_addr) + ':' + status.config.http_port + '/')
+				E('a', { 'href': phoneUrl }, phoneUrl)
 			]),
 			E('div', {}, [
 				E('span', { 'class': 'label' }, _('Database') + ': '),
@@ -44,7 +48,7 @@ return view.extend({
 
 		if (!status.dns.ok) {
 			body.appendChild(E('div', { 'class': 'alert-message warning' }, [
-				E('p', {}, status.dns.hint)
+				E('p', {}, _(status.dns.hint))
 			]));
 		}
 

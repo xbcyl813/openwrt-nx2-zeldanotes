@@ -27,6 +27,7 @@ EDGE_RE = re.compile(r"^\$\(curdir\)/([^ /]+(?:/[^ /]+)*)/compile\s*\+=\s*(.*)$"
 DEP_RE = re.compile(r"\$\(curdir\)/([^ /]+(?:/[^ /]+)*)/compile")
 PKGMAP_RE = re.compile(r"^package-\$\(CONFIG_PACKAGE_([^)]+)\)\s*\+=\s*(.*)$")
 CFG_RE = re.compile(r"^(CONFIG_PACKAGE_([^=]+))=(m|y|n)$")
+UNSET_RE = re.compile(r"^# (CONFIG_PACKAGE_([^ ]+)) is not set$")
 
 
 def parse_packagedeps(path):
@@ -81,7 +82,8 @@ def main():
     ap.add_argument(
         "--force",
         default="python3,python3-sqlite3,rpcd,luci-base,"
-        "nx2-zeldanotes,nx2-zeldanotes-atlas,luci-app-nx2-zeldanotes",
+        "nx2-zeldanotes,nx2-zeldanotes-atlas,luci-app-nx2-zeldanotes,"
+        "luci-i18n-nx2-zeldanotes-zh-cn",
         help="Comma-separated CONFIG_PACKAGE_* symbols to keep enabled",
     )
     args = ap.parse_args()
@@ -105,18 +107,33 @@ def main():
         lines = f.readlines()
 
     out = []
+    seen = set()
     for line in lines:
-        m = CFG_RE.match(line.strip())
-        if m:
-            full, sym, val = m.group(1), m.group(2), m.group(3)
+        stripped = line.strip()
+        m = CFG_RE.match(stripped)
+        u = UNSET_RE.match(stripped) if not m else None
+        if m or u:
+            full, sym = (m.group(1), m.group(2)) if m else (u.group(1), u.group(2))
+            val = m.group(3) if m else "n"
+            seen.add(full)
             if sym in force:
                 out.append(full + ("=y" if sym in ("rpcd", "luci-base") else "=m") + "\n")
+            elif u:
+                # Leave commented-out symbols untouched; they were never active.
+                out.append(line)
             elif sym in keep:
                 out.append(full + ("=m" if val == "n" else "=" + val) + "\n")
             else:
                 out.append(full + "=n\n")
         else:
             out.append(line)
+    # conf --defconfig can drop a symbol whose `depends on` appears later in
+    # Config.in (e.g. the LuCI i18n subpackage depends on its parent app).
+    # Force-enabled symbols must still be present in .config for rules.mk.
+    for sym in sorted(force):
+        full = "CONFIG_PACKAGE_" + sym
+        if full not in seen:
+            out.append(full + ("=y" if sym in ("rpcd", "luci-base") else "=m") + "\n")
 
     with open(cfg_path, "w", encoding="utf-8") as f:
         f.writelines(out)

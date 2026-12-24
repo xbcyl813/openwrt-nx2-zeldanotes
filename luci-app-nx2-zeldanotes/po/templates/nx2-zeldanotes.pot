@@ -1,0 +1,216 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-nx2-zeldanotes 1.0.0\n"
+"Language: templates\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:24
+
+msgid "Status"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:26
+
+msgid "Service"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:27
+
+msgid "running (PID %s)"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:27
+
+msgid "stopped"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:30
+
+msgid "porter.local DNS"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:31
+
+msgid "OK"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:31
+
+msgid "NOT RESOLVED"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:35
+
+msgid "Phone page"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:40
+
+msgid "Database"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:47
+
+msgid ""
+"porter.local resolves to 127.0.0.1 (console loopback); move it from "
+"block_domain to spoof_domain in luci-app-switch2-block."
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:47
+
+msgid ""
+"Add 'list spoof_domain porter.local' to luci-app-switch2-block (not "
+"block_domain) and listen on 0.0.0.0 or the spoof IP."
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:54
+
+msgid "Restart"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:58
+
+msgid "Stop"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:62
+
+msgid "Start"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:66
+
+msgid "Export database"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:66
+
+msgid "Backup: %s"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:71
+
+msgid "Move the current database to a backup and start fresh?"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:79
+
+msgid "Reset database"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:81
+
+msgid "Database reset"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:78
+
+msgid "Zelda Notes"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:78
+
+msgid "Local offline server for OoT Switch 2 Zelda Notes"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:79
+
+msgid "Service configuration"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:81
+
+msgid "Enable"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:82
+
+msgid "Listen address"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:85
+
+msgid "Advertise host"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:86
+
+msgid "Host returned in upload URLs (usually porter.local or spoof IP)"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:87
+
+msgid "gRPC h2c port"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:89
+
+msgid "HTTP / phone page port"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:91
+
+msgid "Data directory"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:92
+
+msgid ""
+"SQLite database and uploaded photos; put on USB storage to spare flash"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:93
+
+msgid "Max gRPC message (MB)"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:95
+
+msgid "Upload URL scheme"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:109
+
+msgid "Configuration saved"
+
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:117
+
+msgid "Recent log"
+
+msgstr ""

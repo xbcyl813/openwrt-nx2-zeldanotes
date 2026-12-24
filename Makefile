@@ -14,11 +14,13 @@ sync:
 	cp -r nx2-zeldanotes/. "$(SDK_DIR)/package/nx2-zeldanotes/"
 	cp -r nx2-zeldanotes-atlas/. "$(SDK_DIR)/package/nx2-zeldanotes-atlas/"
 	cp -r luci-app-nx2-zeldanotes/. "$(SDK_DIR)/package/luci-app-nx2-zeldanotes/"
+	rm -rf "$(SDK_DIR)/package/luci-app-nx2-zeldanotes/po"
+	cp -r luci-app-nx2-zeldanotes/po "$(SDK_DIR)/package/luci-app-nx2-zeldanotes/"
 	@echo "synced to $(SDK_DIR)"
 
 build: sync
 	cd "$(SDK_DIR)" && \
-		PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m' && \
+		PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m CONFIG_PACKAGE_luci-i18n-nx2-zeldanotes-zh-cn=m' && \
 		printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y CONFIG_ALL=n CONFIG_ALL_NONSHARED=n CONFIG_ALL_KMODS=n $$PKGS > .config && \
 		make -r -s prepare-tmpinfo && \
 		make -r -s scripts/config/conf && \

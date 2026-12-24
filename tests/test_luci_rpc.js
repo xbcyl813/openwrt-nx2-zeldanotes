@@ -61,7 +61,7 @@ class Map {
 const form = { Map, NamedSection: function() {}, Flag: 1, Value: 2, ListValue: 3 };
 const view = { extend: (o) => o };
 const ui = { addNotification() {} };
-const location = { reload() {} };
+const location = { hostname: '192.168.10.51', reload() {} };
 const confirm = () => true;
 
 const sample = {
@@ -88,7 +88,25 @@ function walk(node, cb) {
 	await page.load();
 	const tree = await page.render([status, { lines: ['line1', 'line2'] }]);
 	const buttons = [];
-	walk(tree, (n) => { if (n.tag === 'button' && typeof n.attrs.click === 'function') buttons.push(n); });
+	let phoneLink = null;
+	walk(tree, (n) => {
+		if (n.tag === 'button' && typeof n.attrs.click === 'function') buttons.push(n);
+		if (n.tag === 'a' && n.attrs.href && n.attrs.href.indexOf(':6678/') > -1) phoneLink = n.attrs.href;
+	});
+	if (phoneLink !== 'http://porter.local:6678/')
+		throw new Error('phone page link should prefer advertise_host, got ' + phoneLink);
+	const fallbackStatus = {
+		running: true, pid: '123', dns: { ok: true, answers: [], hint: '' },
+		config: Object.assign({}, sample, { advertise_host: '' }),
+		lan_ip: '192.168.10.51', db: { size_bytes: 4096 }
+	};
+	const fallbackTree = await page.render([fallbackStatus, { lines: [] }]);
+	let fallbackLink = null;
+	walk(fallbackTree, (n) => {
+		if (n.tag === 'a' && n.attrs.href && n.attrs.href.indexOf(':6678/') > -1) fallbackLink = n.attrs.href;
+	});
+	if (fallbackLink !== 'http://192.168.10.51:6678/')
+		throw new Error('phone page link should use LAN IP when listen_addr is 0.0.0.0, got ' + fallbackLink);
 	for (const b of buttons) await b.attrs.click();
 	await mapInstance.save();
 

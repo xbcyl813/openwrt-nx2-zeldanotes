@@ -1,0 +1,155 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-nx2-zeldanotes 1.0.0\n"
+"PO-Revision-Date: 2026-12-24 22:35+0800\n"
+"Last-Translator: WorkBuddy\n"
+"Language-Team: Chinese (Simplified Han script)\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:24
+msgid "Status"
+msgstr "状态"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:26
+msgid "Service"
+msgstr "服务"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:27
+msgid "running (PID %s)"
+msgstr "运行中 (PID %s)"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:27
+msgid "stopped"
+msgstr "已停止"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:30
+msgid "porter.local DNS"
+msgstr "porter.local DNS"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:31
+msgid "OK"
+msgstr "正常"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:31
+msgid "NOT RESOLVED"
+msgstr "未解析"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:35
+msgid "Phone page"
+msgstr "手机页面"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:40
+msgid "Database"
+msgstr "数据库"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:47
+msgid ""
+"porter.local resolves to 127.0.0.1 (console loopback); move it from "
+"block_domain to spoof_domain in luci-app-switch2-block."
+msgstr ""
+"porter.local 被解析到 127.0.0.1（主机自身回环地址）；请在 luci-app-switch2-block "
+"中将其从 block_domain 移到 spoof_domain。"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:47
+msgid ""
+"Add 'list spoof_domain porter.local' to luci-app-switch2-block (not "
+"block_domain) and listen on 0.0.0.0 or the spoof IP."
+msgstr ""
+"请在 luci-app-switch2-block 中添加 'list spoof_domain porter.local'（不是 "
+"block_domain），并让本服务监听 0.0.0.0 或 spoof IP。"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:54
+msgid "Restart"
+msgstr "重启"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:58
+msgid "Stop"
+msgstr "停止"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:62
+msgid "Start"
+msgstr "启动"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:66
+msgid "Export database"
+msgstr "导出数据库"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:66
+msgid "Backup: %s"
+msgstr "备份文件：%s"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:71
+msgid "Move the current database to a backup and start fresh?"
+msgstr "将当前数据库备份后重新开始？"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:79
+msgid "Reset database"
+msgstr "重置数据库"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:81
+msgid "Database reset"
+msgstr "数据库已重置"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:78
+msgid "Zelda Notes"
+msgstr "Zelda Notes"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:78
+msgid "Local offline server for OoT Switch 2 Zelda Notes"
+msgstr "《塞尔达传说：时之笛》Switch 2 版 Zelda Notes 本地离线服务"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:79
+msgid "Service configuration"
+msgstr "服务配置"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:81
+msgid "Enable"
+msgstr "启用"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:82
+msgid "Listen address"
+msgstr "监听地址"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:85
+msgid "Advertise host"
+msgstr "对外通告主机"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:86
+msgid "Host returned in upload URLs (usually porter.local or spoof IP)"
+msgstr "上传 URL 中返回的主机名（通常为 porter.local 或 spoof IP）"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:87
+msgid "gRPC h2c port"
+msgstr "gRPC h2c 端口"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:89
+msgid "HTTP / phone page port"
+msgstr "HTTP / 手机页面端口"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:91
+msgid "Data directory"
+msgstr "数据目录"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:92
+msgid "SQLite database and uploaded photos; put on USB storage to spare flash"
+msgstr "SQLite 数据库与上传照片存放目录；建议放在 USB 存储以节省闪存"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:93
+msgid "Max gRPC message (MB)"
+msgstr "最大 gRPC 消息 (MB)"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:95
+msgid "Upload URL scheme"
+msgstr "上传 URL 协议"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:109
+msgid "Configuration saved"
+msgstr "配置已保存"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js:117
+msgid "Recent log"
+msgstr "最近日志"

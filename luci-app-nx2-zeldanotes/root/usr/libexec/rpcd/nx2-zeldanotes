@@ -170,6 +170,7 @@ def get(args=None):
         "config": cfg,
         "running": bool(pid()),
         "pid": pid(),
+        "lan_ip": run(["uci", "-q", "get", "network.lan.ipaddr"]).strip(),
         "dns": dns_check(cfg),
         "db": db_info(cfg),
         "log": read_log(40),
