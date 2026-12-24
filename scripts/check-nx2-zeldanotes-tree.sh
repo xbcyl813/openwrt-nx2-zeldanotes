@@ -108,11 +108,12 @@ grep -q 'PIDFILE = "/var/run/nx2-zeldanotes.pid"' luci-app-nx2-zeldanotes/root/u
 	|| err "rpcd missing pidfile support"
 say "LuCI RPC + procd pidfile contract OK"
 
-# 9b. LuCI i18n PO template consistency
+# 9b. LuCI i18n PO template consistency + field descriptions
 PO=luci-app-nx2-zeldanotes/po/zh_Hans/nx2-zeldanotes.po
 POT=luci-app-nx2-zeldanotes/po/templates/nx2-zeldanotes.pot
+RPCD=luci-app-nx2-zeldanotes/root/usr/libexec/rpcd/nx2-zeldanotes
 if [ -f "$PO" ] && [ -f "$POT" ]; then
-	python3 - "$PO" "$POT" "$STATUS" <<'PY' || err "i18n PO/POT consistency"
+	python3 - "$PO" "$POT" "$STATUS" "$RPCD" <<'PY' || err "i18n PO/POT consistency"
 import ast, re, sys
 def parse(path):
     entries, cur, field = [], None, None
@@ -137,18 +138,26 @@ if not all(po.values()):
     sys.exit('empty zh_Hans translation entry')
 src = open(sys.argv[3], encoding='utf-8').read()
 literals = set(re.findall(r"_\('([^']+)'\)", src))
+hints = set()
+for node in ast.walk(ast.parse(open(sys.argv[4], encoding='utf-8').read())):
+    if isinstance(node, ast.Assign) and any(getattr(t, 'id', '') == 'HINTS' for t in node.targets):
+        hints |= set(ast.literal_eval(node.value).values())
+needed = literals | hints
 if not literals:
     sys.exit('no translatable strings found in status.js')
-for s in literals:
-    if s not in po:
-        sys.exit('missing zh_Hans translation for %r' % s)
-for s in po:
-    if s not in literals and 'porter.local resolves' not in s and "Add 'list spoof_domain" not in s:
-        sys.exit('stale translation entry: %r' % s)
 if set(po) != set(pot):
     sys.exit('PO and POT msgid sets differ')
+if needed - set(po):
+    sys.exit('missing zh_Hans translations: %r' % sorted(needed - set(po)))
+if set(po) - needed:
+    sys.exit('stale translation entries: %r' % sorted(set(po) - needed))
+opts = len(re.findall(r"s\.option\(", src))
+descs = len(re.findall(r"f\.description\s*=", src))
+defaults = len(re.findall(r"f\.default\s*=", src))
+if opts < 8 or descs < opts or defaults < opts:
+    sys.exit('form options missing description/default: options=%d desc=%d default=%d' % (opts, descs, defaults))
 PY
-	say "LuCI i18n PO/POT OK"
+	say "LuCI i18n + field descriptions OK"
 else
 	err "missing zh_Hans PO or POT template"
 fi

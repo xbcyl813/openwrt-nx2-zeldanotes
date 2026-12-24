@@ -17,6 +17,7 @@ DEFAULTS = {
     "static_dir": "/usr/share/nx2-zeldanotes/static",
     "max_msg_mb": 8,
     "upload_scheme": "https",
+    "dns_spoof": 1,
 }
 
 

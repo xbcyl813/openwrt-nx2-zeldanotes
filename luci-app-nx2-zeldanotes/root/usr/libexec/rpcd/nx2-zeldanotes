@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -18,6 +19,7 @@ BACKUP = CONF + ".luci-backup"
 BACKUP_DIR = "/tmp"
 INIT = "/etc/init.d/nx2-zeldanotes"
 PIDFILE = "/var/run/nx2-zeldanotes.pid"
+LOCAL_DNS_CONF = "/tmp/dnsmasq.d/nx2-zeldanotes.conf"
 
 # key -> (type, range_or_choices)
 FIELDS = {
@@ -29,6 +31,44 @@ FIELDS = {
     "data_dir": ("path", None),
     "max_msg_mb": ("int", (1, 64)),
     "upload_scheme": ("choice", ("https", "http")),
+    "dns_spoof": ("bool", None),
+}
+
+# Ports commonly owned by router daemons; avoid hijacking them by accident.
+RESERVED_PORTS = frozenset((22, 53, 67, 68, 80, 123, 443, 546, 547, 1900, 5353))
+READONLY_PREFIXES = ("/rom", "/proc", "/sys", "/dev", "/usr")
+HOSTNAME_RE = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$"
+)
+SYSLOG_RE = re.compile(
+    r"^(?P<date>[A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+\d{4})\s+"
+    r"(?P<facility>[A-Za-z0-9_.-]+)\.(?P<prio>emerg|alert|crit|err|error|warn|warning|notice|info|debug)\s+"
+    r"(?P<tag>[^\[:\s]+)(?:\[(?P<pid>\d+)\])?:\s*(?P<msg>.*)$",
+    re.IGNORECASE,
+)
+INNER_TIME_RE = re.compile(r"^\[\d{2}:\d{2}:\d{2}\]\s*")
+PRIO_LEVEL = {
+    "emerg": "error", "alert": "error", "crit": "error", "err": "error", "error": "error",
+    "warn": "warn", "warning": "warn", "notice": "info", "info": "info", "debug": "info",
+}
+
+HINTS = {
+    "block_domain": (
+        "porter.local resolves to 127.0.0.1 (console loopback); move it from "
+        "block_domain to spoof_domain in luci-app-switch2-block."
+    ),
+    "spoof_domain": (
+        "Add 'list spoof_domain porter.local' to luci-app-switch2-block "
+        "(not block_domain) and listen on 0.0.0.0 or the spoof IP."
+    ),
+    "no_block": (
+        "luci-app-switch2-block is not active. Enable 'Auto DNS mapping' below "
+        "(or set Switch 2 DNS to this router); the phone page also works at http://<lan_ip>:6678/."
+    ),
+    "dns_spoof_off": (
+        "Auto DNS mapping is off and luci-app-switch2-block is not active. "
+        "Enable 'Auto DNS mapping' below or install luci-app-switch2-block."
+    ),
 }
 
 
@@ -67,10 +107,67 @@ def pid():
     return ""
 
 
+def local_ipv4s():
+    ips = set()
+    for line in run(["ip", "-4", "-o", "addr", "show", "scope", "global"]).splitlines():
+        for m in re.finditer(r"\binet\s+(\d+\.\d+\.\d+\.\d+)/", line):
+            ips.add(m.group(1))
+    return ips
+
+
+def listening_ports(exclude_pid=""):
+    """TCP ports in LISTEN state, excluding sockets owned by our own server."""
+    own_inodes = set()
+    if exclude_pid and exclude_pid.isdigit():
+        try:
+            for fd in os.listdir("/proc/%s/fd" % exclude_pid):
+                try:
+                    target = os.readlink("/proc/%s/fd/%s" % (exclude_pid, fd))
+                except OSError:
+                    continue
+                if target.startswith("socket:["):
+                    own_inodes.add(target[8:-1])
+        except OSError:
+            pass
+    ports = set()
+    for path in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            with open(path, encoding="utf-8") as f:
+                next(f)
+                for line in f:
+                    parts = line.split()
+                    if len(parts) > 9 and parts[3] == "0A" and parts[9] not in own_inodes:
+                        ports.add(int(parts[1].split(":", 1)[1], 16))
+        except (OSError, ValueError, IndexError, StopIteration):
+            continue
+    return ports
+
+
+def parse_log_line(line):
+    """Strip the syslog envelope and duplicate server timestamp from one log line."""
+    m = SYSLOG_RE.match(line.strip())
+    if not m:
+        return {"date": "", "time": "", "level": "info", "tag": "",
+                "text": INNER_TIME_RE.sub("", line.strip())}
+    date = m.group("date")
+    time_hms = date.split()[3]
+    level = PRIO_LEVEL.get(m.group("prio").lower(), "info")
+    text = INNER_TIME_RE.sub("", m.group("msg").strip())
+    # server's say() pads the event kind to 16 chars; collapse the extra spaces
+    text = re.sub(r"^(\S+)\s{2,}", r"\1 ", text)
+    if level == "info" and re.search(r"\b(error|failed|exception)\b", text, re.I):
+        level = "error"
+    elif level == "info" and re.search(r"\b(warn|warning|deprecated)\b", text, re.I):
+        level = "warn"
+    return {"date": date, "time": time_hms, "level": level,
+            "tag": m.group("tag"), "text": text}
+
+
 def read_log(n=60):
     out = run(["logread", "-e", "nx2-zeldanotes-server"])
-    lines = [x for x in out.splitlines() if x.strip()]
-    return lines[-n:]
+    lines = [x for x in out.splitlines() if x.strip()][-n:]
+    entries = [parse_log_line(x) for x in lines]
+    return {"lines": lines, "entries": entries}
 
 
 def _parse_nslookup_ips(out):
@@ -100,17 +197,35 @@ def _is_router_ip(ip, local_ips):
     return not ipaddress.ip_address(ip).is_loopback
 
 
+def _block_switch2_enabled():
+    return run(["uci", "-q", "get", "switch2-block.global.enabled"]).strip() == "1"
+
+
+def _local_dns_target():
+    try:
+        with open(LOCAL_DNS_CONF, encoding="utf-8") as f:
+            m = re.search(r"^address=/porter\.local/(\S+)", f.read(), re.M)
+            return m.group(1) if m else ""
+    except OSError:
+        return ""
+
+
 def dns_check(cfg):
     # Switch 2 queries the dnsmasq instance created by luci-app-switch2-block
-    # (usually on spoof_ip 192.168.10.253), not necessarily 127.0.0.1.
+    # (usually on spoof_ip 192.168.10.253), or the built-in dnsmasq mapping
+    # (/tmp/dnsmasq.d/nx2-zeldanotes.conf) when switch2-block is absent.
     # Probe all plausible resolvers and require an answer pointing back to
     # this router: 127.0.0.1 is the console's own loopback, never our server.
+    block = _block_switch2_enabled()
+    local_target = _local_dns_target()
     resolvers = []
-    for cmd in (
-        ["uci", "-q", "get", "switch2-block.global.spoof_ip"],
-        ["uci", "-q", "get", "switch2-block.global.redirect_dns"],
-        ["uci", "-q", "get", "network.lan.ipaddr"],
-    ):
+    cmds = [["uci", "-q", "get", "network.lan.ipaddr"]]
+    if block:
+        cmds = [
+            ["uci", "-q", "get", "switch2-block.global.spoof_ip"],
+            ["uci", "-q", "get", "switch2-block.global.redirect_dns"],
+        ] + cmds
+    for cmd in cmds:
         val = run(cmd).strip()
         try:
             ipaddress.ip_address(val)
@@ -125,11 +240,7 @@ def dns_check(cfg):
         if extra not in resolvers:
             resolvers.append(extra)
 
-    local_ips = set()
-    for line in run(["ip", "-4", "-o", "addr", "show", "scope", "global"]).splitlines():
-        for m in re.finditer(r"\binet\s+(\d+\.\d+\.\d+\.\d+)/", line):
-            local_ips.add(m.group(1))
-
+    local_ips = local_ipv4s()
     all_ips, answers, raw, used = [], [], "", ""
     for resolver in resolvers:
         out = run(["nslookup", "porter.local", resolver])
@@ -146,13 +257,16 @@ def dns_check(cfg):
     if ok:
         hint = ""
     elif any(ipaddress.ip_address(ip).is_loopback for ip in all_ips):
-        hint = ("porter.local resolves to 127.0.0.1 (console loopback); "
-                "move it from block_domain to spoof_domain in luci-app-switch2-block.")
+        hint = HINTS["block_domain"]
+    elif block:
+        hint = HINTS["spoof_domain"]
+    elif local_target:
+        hint = HINTS["no_block"]
     else:
-        hint = ("Add 'list spoof_domain porter.local' to luci-app-switch2-block "
-                "(not block_domain) and listen on 0.0.0.0 or the spoof IP.")
+        hint = HINTS["dns_spoof_off"]
     return {"ok": ok, "answers": answers, "raw": raw, "hint": hint,
-            "resolver": used, "local_ips": sorted(local_ips)}
+            "resolver": used, "local_ips": sorted(local_ips),
+            "switch2_block": block, "local_dns_target": local_target}
 
 
 def db_info(cfg):
@@ -177,7 +291,8 @@ def get(args=None):
     }
 
 
-def validate_updates(updates):
+def validate_updates(updates, current=None):
+    """Validate both syntax and runtime reasonableness of UCI updates."""
     clean = {}
     for k, v in updates.items():
         if k not in FIELDS:
@@ -188,26 +303,89 @@ def validate_updates(updates):
         elif kind == "int" or kind == "port":
             v = int(v)
             if spec and not (spec[0] <= v <= spec[1]):
-                raise ValueError("%s out of range" % k)
+                raise ValueError("%s out of range (%d-%d)" % (k, spec[0], spec[1]))
         elif kind == "choice":
             if v not in spec:
                 raise ValueError("invalid %s" % k)
         elif kind == "ip":
-            parts = str(v).split(".")
-            if len(parts) != 4 or any(not p.isdigit() or not (0 <= int(p) <= 255) for p in parts):
-                raise ValueError("invalid IPv4 address")
+            try:
+                v = str(ipaddress.IPv4Address(str(v).strip()))
+            except ipaddress.AddressValueError:
+                raise ValueError("invalid IPv4 address for %s" % k)
         elif kind == "host":
             v = str(v).strip()
             if len(v) > 128 or any(c in v for c in " \t\r\n/\"'"):
                 raise ValueError("invalid hostname")
         elif kind == "path":
             v = str(v).strip()
-            if not v.startswith("/") or ".." in v or len(v) > 128:
+            if not v.startswith("/") or ".." in v or len(v) > 128 or v.endswith("/"):
                 raise ValueError("invalid path")
+            if v == "/" or any(v == p or v.startswith(p + "/") for p in READONLY_PREFIXES):
+                raise ValueError("data_dir must not be a read-only system path")
         clean[k] = v
-    if "grpc_port" in clean and "http_port" in clean and clean["grpc_port"] == clean["http_port"]:
+
+    base = dict(current or uci_config.load(CONF))
+    merged = dict(base)
+    merged.update(clean)
+
+    if merged["grpc_port"] == merged["http_port"]:
         raise ValueError("grpc_port and http_port must differ")
+
+    # A port must not collide with other router services.  Our own server's
+    # sockets are excluded because apply restarts it anyway.
+    busy = listening_ports(exclude_pid=pid())
+    for k in ("grpc_port", "http_port"):
+        if k in clean:
+            p = clean[k]
+            if p in RESERVED_PORTS and p not in (base.get("grpc_port"), base.get("http_port")):
+                raise ValueError("%s %d is reserved for router services" % (k, p))
+            if p in busy:
+                raise ValueError("%s %d is already in use" % (k, p))
+
+    local_ips = local_ipv4s()
+    if "listen_addr" in clean and clean["listen_addr"] != "0.0.0.0":
+        if local_ips and clean["listen_addr"] not in local_ips:
+            raise ValueError("listen_addr %s is not a local IPv4 address" % clean["listen_addr"])
+
+    if "advertise_host" in clean:
+        h = clean["advertise_host"]
+        if h:
+            if h.lower() in ("0.0.0.0", "127.0.0.1", "localhost", "::", "::1"):
+                raise ValueError("advertise_host must not be loopback or unspecified")
+            if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", h):
+                if local_ips and h not in local_ips:
+                    raise ValueError("advertise_host %s is not a local IPv4 address" % h)
+            elif not HOSTNAME_RE.match(h):
+                raise ValueError("invalid hostname for advertise_host")
+
+    if "data_dir" in clean:
+        parent = os.path.dirname(clean["data_dir"])
+        if os.path.exists(parent) and not os.access(parent, os.W_OK):
+            raise ValueError("data_dir parent is not writable: %s" % parent)
+
     return clean
+
+
+def config_warnings(cfg):
+    """Non-fatal sanity hints displayed after saving."""
+    warnings = []
+    d = cfg["data_dir"]
+    if os.name == "posix" and not d.startswith(("/mnt", "/usb", "/media")):
+        warnings.append("Data directory is on router flash; consider USB storage for large databases.")
+    if cfg["upload_scheme"] == "http":
+        warnings.append("HTTP upload URLs are unencrypted; use https unless testing locally.")
+    if int(cfg["max_msg_mb"]) > 32:
+        warnings.append("Max gRPC message above 32 MB may exhaust router RAM.")
+    host = cfg["advertise_host"]
+    if host and not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", host):
+        local_ips = local_ipv4s()
+        try:
+            resolved = socket.gethostbyname(host)
+            if local_ips and resolved not in local_ips:
+                warnings.append("advertise_host %s resolves to %s (not a local IP)." % (host, resolved))
+        except OSError:
+            warnings.append("advertise_host %s does not resolve on this router." % host)
+    return warnings
 
 
 def render_uci(cfg):
@@ -221,11 +399,9 @@ def set_cfg(args):
     updates = args.get("values") or {}
     if not isinstance(updates, dict):
         raise ValueError("values must be an object")
-    clean = validate_updates(updates)
     cur = uci_config.load(CONF)
+    clean = validate_updates(updates, cur)
     cur.update(clean)
-    if cur["grpc_port"] == cur["http_port"]:
-        raise ValueError("grpc_port and http_port must differ")
     tmp = CONF + ".candidate"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(render_uci(cur))
@@ -236,9 +412,12 @@ def set_cfg(args):
     if os.path.exists(CONF):
         shutil.copy2(CONF, BACKUP)
     os.replace(tmp, CONF)
+    restarted = False
     if int(args.get("apply", 1)):
         run([INIT, "restart"])
-    return {"ok": True, "config": cur}
+        restarted = True
+    return {"ok": True, "config": cur, "warnings": config_warnings(cur),
+            "restarted": restarted}
 
 
 def action(args):
@@ -278,7 +457,7 @@ def action(args):
 
 
 def log(args=None):
-    return {"lines": read_log(int((args or {}).get("lines", 80)))}
+    return read_log(int((args or {}).get("lines", 80)))
 
 
 METHODS = {"get": get, "set": set_cfg, "action": action, "log": log}

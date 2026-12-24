@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Behavioral check for status.js RPC payloads (no router / LuCI install needed). */
+/* Behavioral check for status.js RPC payloads and UI contract (no router needed). */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -33,9 +33,15 @@ String.prototype.format = function(...args) {
 	return this.replace(/%s/g, () => args.shift());
 };
 const _ = (s) => s;
-const E = (tag, attrs, ...children) => ({
-	tag, attrs, children: children.flat(Infinity)
-});
+const E = (tag, attrs, ...children) => {
+	const node = {
+		tag, attrs: attrs || {}, children: children.flat(Infinity),
+		appendChild(c) { this.children.push(c); return c; },
+		removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
+		get firstChild() { return this.children[0] || null; }
+	};
+	return node;
+};
 
 let mapInstance = null;
 class Map {
@@ -67,11 +73,18 @@ const confirm = () => true;
 const sample = {
 	enabled: '1', listen_addr: '0.0.0.0', advertise_host: 'porter.local',
 	grpc_port: '6677', http_port: '6678', data_dir: '/etc/nx2-zeldanotes',
-	max_msg_mb: '8', upload_scheme: 'https'
+	max_msg_mb: '8', upload_scheme: 'https', dns_spoof: '1'
 };
 const status = {
 	running: true, pid: '123', dns: { ok: true, answers: ['192.168.10.254'], hint: '' },
 	config: sample, db: { size_bytes: 4096 }
+};
+const logData = {
+	lines: ['Thu Dec 24 23:18:00 2026 daemon.info nx2-zeldanotes-server[7971]: [23:18:00] ready'],
+	entries: [
+		{ time: '23:18:00', level: 'info', text: 'ready gRPC(h2c) on 0.0.0.0:6677' },
+		{ time: '23:19:01', level: 'warn', text: 'upload host not resolved' }
+	]
 };
 
 const fn = new Function('rpc', 'view', 'form', 'ui', 'E', '_', 'location', 'confirm', src);
@@ -86,15 +99,32 @@ function walk(node, cb) {
 
 (async () => {
 	await page.load();
-	const tree = await page.render([status, { lines: ['line1', 'line2'] }]);
+	const tree = await page.render([status, logData]);
 	const buttons = [];
-	let phoneLink = null;
+	let phoneLink = null, hasLogTable = false, hasPre = false, badges = [];
 	walk(tree, (n) => {
 		if (n.tag === 'button' && typeof n.attrs.click === 'function') buttons.push(n);
 		if (n.tag === 'a' && n.attrs.href && n.attrs.href.indexOf(':6678/') > -1) phoneLink = n.attrs.href;
+		if (n.tag === 'table' && n.attrs && n.attrs.class === 'nz-log') hasLogTable = true;
+		if (n.tag === 'pre') hasPre = true;
+		if (n.tag === 'span' && n.attrs && /^nz-lvl nz-/.test(n.attrs.class || '')) badges.push(n.attrs.class);
 	});
 	if (phoneLink !== 'http://porter.local:6678/')
 		throw new Error('phone page link should prefer advertise_host, got ' + phoneLink);
+	if (!hasLogTable || hasPre)
+		throw new Error('recent log should render as a structured table, not raw <pre>');
+	if (badges.length !== 2 || badges[0] !== 'nz-lvl nz-warn')
+		throw new Error('log entries should be newest-first with level badges: ' + badges);
+
+	const optionKeys = Object.keys(mapInstance.options);
+	if (optionKeys.length !== 9)
+		throw new Error('expected 9 form options, got ' + optionKeys.length);
+	for (const k of optionKeys) {
+		const o = mapInstance.options[k];
+		if (!o.description || o.default === undefined)
+			throw new Error('option ' + k + ' missing description or default');
+	}
+
 	const fallbackStatus = {
 		running: true, pid: '123', dns: { ok: true, answers: [], hint: '' },
 		config: Object.assign({}, sample, { advertise_host: '' }),
@@ -118,6 +148,7 @@ function walk(node, cb) {
 		['action', { op: 'start' }],
 		['action', { op: 'export_db' }],
 		['action', { op: 'reset_db' }],
+		['log', { lines: 60 }],
 		['set', { values: sample, apply: 1 }]
 	];
 	if (calls.length !== want.length)
@@ -129,5 +160,5 @@ function walk(node, cb) {
 		if (JSON.stringify(calls[i].params) !== JSON.stringify(p))
 			throw new Error('call ' + i + ' params mismatch: ' + JSON.stringify(calls[i].params) + ' != ' + JSON.stringify(p));
 	}
-	console.log('PASS: all ' + want.length + ' LuCI RPC payloads match rpcd method signatures');
+	console.log('PASS: all ' + want.length + ' LuCI RPC payloads, 9 field descriptions/defaults and structured log table verified');
 })().catch((e) => { console.error(e); process.exit(1); });

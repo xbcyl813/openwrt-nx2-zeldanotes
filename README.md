@@ -7,14 +7,14 @@
 - **gRPC h2c :6677**：NPLN 明文 13 个 RPC（登录、appconfig、地图心跳、文档、排行榜、上传 URI 等）
 - **HTTP :6678**：手机页、`/api/full`、`/api/state`、`/api/db`、`/api/photos`、`/upload/<id>`、`/prepo`
 - **零新依赖**：OpenWrt feed 无 `python3-grpcio`，用纯标准库 `grpc_compat.py`（579 行 h2c + HPACK/Huffman + gRPC 帧）替代；仅依赖 `python3` + `python3-sqlite3`
-- **不触碰 53/80**：DNS 与连接测试由现有 `luci-app-switch2-block` 负责
+- **DNS 可独立自足**：未部署 `luci-app-switch2-block` 时，可由本插件复用系统 dnsmasq 自动把 `porter.local` 映射到路由器（默认启用；不另起 53/80 服务）；若 `switch2-block` 已启用则自动让位
 
 ## 前置条件
 
 1. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，不在本插件内）。
-2. `luci-app-switch2-block` 已配置：
-   - `list spoof_domain 'porter.local'`
-   - `option spoof_ip '<路由器 LAN IP 或专用 IP>'`
+2. 二选一完成 `porter.local` 解析：
+   - **推荐**：安装并配置 `luci-app-switch2-block`（`list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`）；或
+   - **不装 block switch2**：保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
 3. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`）。
 
 ## 四个包
@@ -56,7 +56,7 @@ opkg install luci-i18n-nx2-zeldanotes-zh-cn_*.ipk   # 可选：简体中文界�
 sh scripts/check-nx2-zeldanotes-deps.sh   # 设备侧依赖与运行态自检
 ```
 
-LuCI：网络 → Zelda Notes（`admin/network/nx2-zeldanotes`），可查看服务状态、DNS 自检、数据库信息、最近日志，并编辑配置 / 启停 / 导出或重置数据库。
+LuCI：网络 → Zelda Notes（`admin/network/nx2-zeldanotes`），可查看服务状态、DNS 自检、数据库信息、结构化最近日志（时间 / 级别 / 内容，新记录在上，可单独刷新），并编辑配置 / 启停 / 导出或重置数据库。
 
 ### UCI（唯一配置源 `/etc/config/nx2-zeldanotes`）
 
@@ -64,19 +64,56 @@ LuCI：网络 → Zelda Notes（`admin/network/nx2-zeldanotes`），可查看服
 config service 'main'
 	option enabled '1'
 	option listen_addr '0.0.0.0'
-	option advertise_host ''          # 建议 porter.local
+	option advertise_host ''          # 留空自动用 LAN IP；用 spoof_domain 时可填 porter.local
 	option grpc_port '6677'
 	option http_port '6678'
 	option data_dir '/etc/nx2-zeldanotes'  # 小闪存建议指向 USB 挂载点
 	option static_dir '/usr/share/nx2-zeldanotes/static'
 	option max_msg_mb '8'             # 1..64
 	option upload_scheme 'https'      # https|http
+	option dns_spoof '1'              # 无 switch2-block 时自动映射 porter.local
 ```
+
+### 设置项说明、推荐默认值与保存时校验
+
+每个设置项在 LuCI 页面都有说明与推荐默认值；点击「保存并应用」时由 rpcd 做合理性校验，失败时给出明确错误且不覆盖配置，非致命问题以黄色提示展示。
+
+| 设置项 | 推荐默认 | 说明 | 应用时校验 |
+|---|---|---|---|
+| `enabled` | `1`（启用） | 开关本机服务 | 布尔值 |
+| `listen_addr` | `0.0.0.0` | 监听 IPv4；`0.0.0.0` 覆盖 LAN IP 与 spoof IP | 合法 IPv4；非 `0.0.0.0` 时必须是路由器本机 IP |
+| `advertise_host` | 留空（自动用 LAN IP） | 写入上传 URL / 手机页链接；配 `spoof_domain` 时可填 `porter.local` | 合法主机名或本机 IPv4；拒绝 `0.0.0.0`、`127.0.0.1`、`localhost` |
+| `grpc_port` | `6677` | Switch 2 Porter gRPC(h2c) 端口 | `1024-65535`，与 `http_port` 不同，不与系统保留端口或被占用端口冲突 |
+| `http_port` | `6678` | 手机页与本地 API 端口 | 同上 |
+| `data_dir` | `/etc/nx2-zeldanotes` | SQLite 与照片目录；数据量大建议 USB 挂载点 | 绝对路径、禁 `..`、禁只读系统目录（`/rom`、`/proc`、`/sys`、`/dev`、`/usr`），父目录可写；位于闪存时提示改用 USB |
+| `max_msg_mb` | `8` | gRPC 单消息上限（1–64 MB） | `1-64`；超过 32 提示内存风险 |
+| `upload_scheme` | `https` | 上传 URL 协议 | 仅 `https`/`http`；选 `http` 提示未加密 |
+| `dns_spoof` | `1`（启用） | 无 `switch2-block` 时用 dnsmasq 映射 `porter.local`；`switch2-block` 生效时自动让位 | 布尔值 |
 
 - 服务端 `--config <file>` 读取 UCI；命令行单项参数可覆盖。
 - `enabled=0` 时 init 直接返回；`conffiles` 保护配置在升级时不被覆盖。
-- 手机页：`http://<spoof_ip>:6678/`；LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
-- LuCI DNS 自检会从 `switch2-block.global.spoof_ip` 等 Switch 2 实际使用的解析器探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
+- 手机页：`http://<advertise_host 或 LAN IP>:6678/`；LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
+- LuCI DNS 自检会从 Switch 2 实际使用的解析器（`switch2-block.global.spoof_ip`、`redirect_dns`、LAN IP 或本机 dnsmasq）探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
+
+### 不部署 `luci-app-switch2-block` 怎么办？
+
+插件**本身完全可以独立运行**：`nx2-zeldanotes` 不依赖 `switch2-block`，安装后 `0.0.0.0:6677/6678` 立即监听，手机页可直接用 `http://<路由器 LAN IP>:6678/` 打开。
+
+唯一需要处理的是 **Switch 2 通过 `porter.local` 找服务器**：
+
+1. 保持 `dns_spoof=1`（默认）。启动/重启服务时，`/etc/init.d/nx2-zeldanotes` 会写入 `/tmp/dnsmasq.d/nx2-zeldanotes.conf`：
+   ```
+   address=/porter.local/<advertise_host 的 IPv4，或 network.lan.ipaddr>
+   ```
+   然后重启系统 dnsmasq 使规则生效；停止服务时自动移除。它复用 OpenWrt 自带 dnsmasq，不额外占用端口。
+2. 确保 Switch 2 的 DNS 指向本路由器（DHCP 默认即路由器；若在主机上手动设了公网 DNS，需改回路由器 IP，或用防火墙把 53 端口重定向到路由器）。
+3. 自检：
+   ```sh
+   cat /tmp/dnsmasq.d/nx2-zeldanotes.conf
+   nslookup -type=a porter.local 127.0.0.1
+   ```
+   若返回路由器 LAN IP 即生效；同时 LuCI 页面会显示 `PORTER.LOCAL DNS: OK`。
+4. 一旦启用 `luci-app-switch2-block`，本插件会自动删除自己的映射文件并让位，避免冲突；此时按 `spoof_domain` 方式配置即可。如需完全关闭自动映射，把 `dns_spoof` 设为 `0`。
 
 ## 本地验证（不需要 SDK / 路由器）
 

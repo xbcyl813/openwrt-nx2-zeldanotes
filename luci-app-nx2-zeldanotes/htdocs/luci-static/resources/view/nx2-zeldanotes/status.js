@@ -3,7 +3,6 @@
 'require form';
 'require rpc';
 'require ui';
-'require dom';
 
 var callGet = rpc.declare({ object: 'nx2-zeldanotes', method: 'get', params: [], expect: { '': {} } });
 var callSet = rpc.declare({ object: 'nx2-zeldanotes', method: 'set', params: ['values', 'apply'], expect: { '': {} } });
@@ -47,8 +46,9 @@ return view.extend({
 		]);
 
 		if (!status.dns.ok) {
+			var hint = _(status.dns.hint).replace('<lan_ip>', status.lan_ip || location.hostname);
 			body.appendChild(E('div', { 'class': 'alert-message warning' }, [
-				E('p', {}, _(status.dns.hint))
+				E('p', {}, hint)
 			]));
 		}
 
@@ -83,26 +83,52 @@ return view.extend({
 		s = m.section(form.NamedSection, 'main', 'service', _('Service configuration'));
 
 		f = s.option(form.Flag, 'enabled', _('Enable'));
+		f.default = '1';
+		f.description = _('Turn the local Zelda Notes server on or off. Recommended: enabled.');
+
 		f = s.option(form.Value, 'listen_addr', _('Listen address'));
 		f.datatype = 'ip4addr';
+		f.default = '0.0.0.0';
 		f.placeholder = '0.0.0.0';
+		f.description = _('IPv4 address to bind. 0.0.0.0 listens on every interface (recommended; covers both LAN IP and spoof IP).');
+
 		f = s.option(form.Value, 'advertise_host', _('Advertise host'));
-		f.description = _('Host returned in upload URLs (usually porter.local or spoof IP)');
+		f.default = '';
+		f.placeholder = _('auto (router LAN IP)');
+		f.description = _('Host placed in upload URLs and the phone page link. Leave empty (recommended) to auto-use the router LAN IP; set to porter.local when using switch2-block spoof_domain.');
+
 		f = s.option(form.Value, 'grpc_port', _('gRPC h2c port'));
 		f.datatype = 'port';
+		f.default = '6677';
+		f.description = _('Port for Switch 2 Porter gRPC (h2c). Recommended default: 6677; must not collide with other services.');
+
 		f = s.option(form.Value, 'http_port', _('HTTP / phone page port'));
 		f.datatype = 'port';
+		f.default = '6678';
+		f.description = _('Port for the phone page and local API. Recommended default: 6678; must differ from the gRPC port.');
+
 		f = s.option(form.Value, 'data_dir', _('Data directory'));
-		f.description = _('SQLite database and uploaded photos; put on USB storage to spare flash');
+		f.default = '/etc/nx2-zeldanotes';
+		f.description = _('Directory for the SQLite database and uploaded photos. Recommended: /etc/nx2-zeldanotes; use USB storage (e.g. /mnt/usb/nx2-zeldanotes) for large data.');
+
 		f = s.option(form.Value, 'max_msg_mb', _('Max gRPC message (MB)'));
 		f.datatype = 'range(1,64)';
+		f.default = '8';
+		f.description = _('Maximum gRPC message size in MB (1-64). Recommended default: 8; avoid values above 32 on low-RAM routers.');
+
 		f = s.option(form.ListValue, 'upload_scheme', _('Upload URL scheme'));
+		f.default = 'https';
 		f.value('https', 'https');
 		f.value('http', 'http');
+		f.description = _('URL scheme returned for uploads. Recommended: https; http is unencrypted and only for local testing.');
+
+		f = s.option(form.Flag, 'dns_spoof', _('Auto DNS mapping'));
+		f.default = '1';
+		f.description = _('Without luci-app-switch2-block, map porter.local to this router via dnsmasq (recommended: enabled). Automatically deferred when switch2-block is active.');
 
 		m.save = function() {
 			var keys = [ 'enabled', 'listen_addr', 'advertise_host', 'grpc_port',
-				'http_port', 'data_dir', 'max_msg_mb', 'upload_scheme' ];
+				'http_port', 'data_dir', 'max_msg_mb', 'upload_scheme', 'dns_spoof' ];
 			var vals = {};
 			for (var i = 0; i < keys.length; i++) {
 				var opt = m.lookupOption(keys[i], 'main');
@@ -110,18 +136,69 @@ return view.extend({
 					vals[keys[i]] = String(opt[0].formvalue('main'));
 			}
 			return callSet(vals, 1).then(function(r) {
-				ui.addNotification(null, E('p', {}, r.ok ? _('Configuration saved') : r.error),
-					r.ok ? 'info' : 'error');
-				if (r.ok)
-					location.reload();
+				if (!r.ok) {
+					ui.addNotification(null, E('p', {}, r.error), 'error');
+					return;
+				}
+				ui.addNotification(null, E('p', {}, _('Configuration saved')), 'info');
+				var warnings = r.warnings || [];
+				for (var j = 0; j < warnings.length; j++)
+					ui.addNotification(null, E('p', {}, warnings[j]), 'warning');
+				location.reload();
 			});
 		};
 
-		var logBox = E('div', { 'class': 'cbi-section' }, [
-			E('h3', _('Recent log')),
-			E('pre', { 'style': 'max-height:260px;overflow:auto;white-space:pre-wrap' },
-				(logs.lines || []).join('\n'))
-		]);
+		var logBox = E('div', { 'class': 'cbi-section' });
+		function renderLog(logsData) {
+			while (logBox.firstChild)
+				logBox.removeChild(logBox.firstChild);
+			var entries = logsData.entries || (logsData.lines || []).map(function(x) {
+				return { time: '', level: 'info', text: x };
+			});
+			logBox.appendChild(E('div', { 'class': 'cbi-section-node' }, [
+				E('h3', {}, _('Recent log')),
+				E('button', { 'class': 'btn', 'style': 'float:right', 'click': function() {
+					return callLog(60).then(renderLog);
+				} }, _('Refresh log'))
+			]));
+			var style = E('style', {},
+				'.nz-log{width:100%;border-collapse:collapse;font-size:13px}' +
+				'.nz-log th,.nz-log td{padding:5px 8px;border-bottom:1px solid rgba(128,128,128,.18);text-align:left;vertical-align:top}' +
+				'.nz-log th{font-weight:600;opacity:.75}' +
+				'.nz-log .nz-time{font-family:monospace;white-space:nowrap;opacity:.8}' +
+				'.nz-log .nz-lvl{display:inline-block;min-width:44px;text-align:center;border-radius:3px;padding:1px 6px;font-size:11px;font-weight:600}' +
+				'.nz-log .nz-info{background:rgba(0,128,255,.15)}' +
+				'.nz-log .nz-warn{background:rgba(230,150,0,.22)}' +
+				'.nz-log .nz-error{background:rgba(220,45,45,.22)}' +
+				'.nz-log .nz-msg{white-space:pre-wrap;word-break:break-word}' +
+				'.nz-log-wrap{max-height:280px;overflow:auto}' +
+				'.nz-log-empty{padding:10px 0;opacity:.7}'
+			);
+			logBox.appendChild(style);
+			if (!entries.length) {
+				logBox.appendChild(E('div', { 'class': 'nz-log-empty' }, _('No recent log entries')));
+				return;
+			}
+			var rows = entries.slice().reverse().map(function(e) {
+				var lvl = e.level || 'info';
+				return E('tr', {}, [
+					E('td', { 'class': 'nz-time' }, e.time || ''),
+					E('td', {}, E('span', { 'class': 'nz-lvl nz-' + lvl }, lvl.toUpperCase())),
+					E('td', { 'class': 'nz-msg' }, e.text || '')
+				]);
+			});
+			logBox.appendChild(E('div', { 'class': 'nz-log-wrap' }, [
+				E('table', { 'class': 'nz-log' }, [
+					E('thead', {}, E('tr', {}, [
+						E('th', {}, _('Time')),
+						E('th', {}, _('Level')),
+						E('th', {}, _('Message'))
+					])),
+					E('tbody', {}, rows)
+				])
+			]));
+		}
+		renderLog(logs);
 
 		return m.render().then(function(mapEl) {
 			return E('div', {}, [ info, body, btns, mapEl, logBox ]);

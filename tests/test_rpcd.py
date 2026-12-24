@@ -38,9 +38,13 @@ def main():
 
     clean = rpcd.validate_updates({"grpc_port": 7677, "http_port": 7678, "enabled": True})
     assert clean["enabled"] == 1 and clean["grpc_port"] == 7677, clean
-    for bad in ({"unknown_key": 1}, {"grpc_port": 80}, {"grpc_port": 7000, "http_port": 7000},
+    for bad in ({"unknown_key": 1}, {"grpc_port": 80}, {"grpc_port": 53},
+                {"grpc_port": 7000, "http_port": 7000},
                 {"listen_addr": "999.1.2.3"}, {"data_dir": "/etc/../evil"},
-                {"advertise_host": "a b"}, {"upload_scheme": "ftp"}, {"max_msg_mb": 999}):
+                {"data_dir": "/rom"}, {"data_dir": "/etc/"},
+                {"advertise_host": "a b"}, {"advertise_host": "0.0.0.0"},
+                {"advertise_host": "127.0.0.1"}, {"advertise_host": "localhost"},
+                {"upload_scheme": "ftp"}, {"max_msg_mb": 999}, {"max_msg_mb": 0}):
         try:
             rpcd.validate_updates(bad)
         except ValueError:
@@ -48,12 +52,32 @@ def main():
         raise AssertionError("expected rejection for %r" % (bad,))
     print("PASS 2: validate_updates accepts valid and rejects invalid inputs")
 
+    # Runtime reasonableness: listen_addr must belong to this router, and
+    # occupied ports must be refused while our own server's ports are allowed.
+    real_local = rpcd.local_ipv4s
+    real_listening = rpcd.listening_ports
+    try:
+        rpcd.local_ipv4s = lambda: {"192.168.10.51", "192.168.10.253"}
+        # 6677/6678 belong to our own server (excluded via pid); 8080 is foreign.
+        rpcd.listening_ports = lambda exclude_pid="": {8080}
+        assert rpcd.validate_updates({"listen_addr": "192.168.10.51"})["listen_addr"] == "192.168.10.51"
+        assert rpcd.validate_updates({"grpc_port": 6677, "http_port": 6678})
+        for bad in ({"listen_addr": "8.8.8.8"}, {"advertise_host": "8.8.8.8"}, {"grpc_port": 8080}):
+            try:
+                rpcd.validate_updates(bad)
+            except ValueError:
+                continue
+            raise AssertionError("expected runtime rejection for %r" % (bad,))
+    finally:
+        rpcd.local_ipv4s, rpcd.listening_ports = real_local, real_listening
+    print("PASS 2b: validate_updates checks local IP ownership and port conflicts")
+
     r = rpcd.set_cfg({"values": {"grpc_port": 7677, "advertise_host": "porter.local"}, "apply": 1})
     assert r["ok"] is True, r
     assert os.path.isfile(rpcd.BACKUP), "backup not created"
     assert rpcd.uci_config.load(rpcd.CONF)["grpc_port"] == 7677
     assert rpcd.uci_config.load(rpcd.CONF)["advertise_host"] == "porter.local"
-    assert calls and calls[-1] == [rpcd.INIT, "restart"], calls
+    assert [rpcd.INIT, "restart"] in calls, calls
     print("PASS 3: set_cfg validates, roundtrips, backs up, atomically replaces and restarts")
 
     # export_db captures WAL + SHM alongside the main DB
@@ -63,10 +87,10 @@ def main():
     # temporarily allow the drive-letter temp path for this one test write.
     real_validate = rpcd.validate_updates
     if os.name == "nt":
-        def validate_nt(updates):
+        def validate_nt(updates, current=None):
             u = dict(updates)
             p = u.pop("data_dir", None)
-            clean = real_validate(u)
+            clean = real_validate(u, current)
             if p is not None:
                 clean["data_dir"] = p
             return clean
@@ -96,6 +120,8 @@ def main():
     try:
         def fake_run(cmd, timeout=5):
             if cmd[:1] == ["uci"]:
+                if cmd[-1] == "switch2-block.global.enabled":
+                    return "1"
                 return "192.168.10.253" if cmd[-1] == "switch2-block.global.spoof_ip" else ""
             if cmd[:1] == ["ip"]:
                 return ("5: br-lan    inet 192.168.10.51/24 brd 192.168.10.255 scope global br-lan\n"
@@ -128,6 +154,41 @@ def main():
     finally:
         rpcd.run = real_run
     print("PASS 6: dns_check uses Switch 2 resolver and rejects loopback/NXDOMAIN answers")
+
+    # Structured log parsing strips syslog envelope and duplicate timestamp.
+    e = rpcd.parse_log_line(
+        "Thu Dec 24 23:18:00 2026 daemon.info nx2-zeldanotes-server[7971]: "
+        "[23:18:00] ready gRPC(h2c) on 0.0.0.0:6677, HTTP on 0.0.0.0:6678")
+    assert e["time"] == "23:18:00" and e["level"] == "info" and e["tag"] == "nx2-zeldanotes-server", e
+    assert e["text"].startswith("ready gRPC(h2c)"), e
+    e2 = rpcd.parse_log_line("Thu Dec 24 23:19:01 2026 daemon.err nx2-zeldanotes-server[7971]: bind failed")
+    assert e2["level"] == "error" and e2["text"] == "bind failed", e2
+    print("PASS 7: parse_log_line produces clean structured entries")
+
+    # Config warnings are informational, not hard errors.
+    cfg = rpcd.uci_config.load(rpcd.CONF)
+    cfg.update({"upload_scheme": "http", "max_msg_mb": 48})
+    w = rpcd.config_warnings(cfg)
+    assert any("unencrypted" in x for x in w) and any("RAM" in x for x in w), w
+    print("PASS 8: config_warnings reports non-fatal sanity hints")
+
+    # Without switch2-block, dns_check explains the built-in auto DNS mapping.
+    real_block = rpcd._block_switch2_enabled
+    real_local_target = rpcd._local_dns_target
+    try:
+        rpcd._block_switch2_enabled = lambda: False
+        rpcd._local_dns_target = lambda: ""
+        rpcd.run = lambda cmd, timeout=5: ""
+        d = rpcd.dns_check(cfg)
+        assert d["ok"] is False and d["switch2_block"] is False, d
+        assert d["hint"] == rpcd.HINTS["dns_spoof_off"], d
+        rpcd._local_dns_target = lambda: "192.168.10.51"
+        d = rpcd.dns_check(cfg)
+        assert d["hint"] == rpcd.HINTS["no_block"], d
+    finally:
+        rpcd.run = real_run
+        rpcd._block_switch2_enabled, rpcd._local_dns_target = real_block, real_local_target
+    print("PASS 9: dns_check supports standalone mode without switch2-block")
     print("ALL PASS")
 
 
