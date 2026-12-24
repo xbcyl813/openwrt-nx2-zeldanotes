@@ -18,6 +18,8 @@ build: sync
 	cd "$(SDK_DIR)" && \
 		make defconfig && \
 		grep -v '^CONFIG_PACKAGE_' .config > .config.min && \
+		grep '^config PACKAGE_' tmp/.config-package.in | sed 's/^config /CONFIG_/; s/$$/=n/' | \
+			grep -v -E '^CONFIG_PACKAGE_(python3|python3-sqlite3|rpcd|luci-base|nx2-zeldanotes|nx2-zeldanotes-atlas|luci-app-nx2-zeldanotes)=n$$' >> .config.min && \
 		printf '%s\n' \
 			CONFIG_PACKAGE_python3=m \
 			CONFIG_PACKAGE_python3-sqlite3=m \
