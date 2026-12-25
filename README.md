@@ -38,6 +38,10 @@
    - 两者都不装时，保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
 4. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`，可运行 `scripts/install-nx2-zeldanotes-deps.sh` 一键补齐）。
 
+> **AdGuard Home 阻断示例**：在「过滤器 → 已阻止的服务」中直接勾选 **Nintendo**（无需自行导入或维护第三方规则列表），确认对 Switch 2 生效。
+>
+> <img src="pics/09-adguard-nintendo.png" width="520" alt="AdGuard Home 已阻止的服务中勾选 Nintendo">
+
 ## 三个包
 
 | 包 | 内容 | 依赖 | 体积 |
@@ -47,6 +51,26 @@
 | `luci-i18n-nx2-zeldanotes-zh-cn` | LuCI 简体中文语言包（可选，独立安装） | `+luci-app-nx2-zeldanotes` | ~2 KB |
 
 全部 `PKG_ARCH:=all`（纯脚本/数据）。翻译源文件在 `luci-app-nx2-zeldanotes/po/zh_Hans/nx2-zeldanotes.po`，模板在 `po/templates/nx2-zeldanotes.pot`；新增其它语言只需添加 `po/<LuCI语言码>/*.po` 即可由 `luci.mk` 自动生成 `luci-i18n-nx2-zeldanotes-<lang>` 包。
+
+## 界面预览
+
+LuCI 管理页（服务状态、任天堂阻断预检、`PORTER.LOCAL` DNS 自检、配置与日志）：
+
+<img src="pics/01-luci.png" width="680" alt="LuCI 插件界面">
+
+手机页（`http://<路由器 LAN IP>:6678/`，完整地图、图鉴与记录功能）：
+
+| 主界面 | 全景地图 | 收集图鉴 |
+|---|---|---|
+| <img src="pics/02-home.png" width="260" alt="Zelda Notes 主界面"> | <img src="pics/03-overworld-map.png" width="260" alt="全景地图"> | <img src="pics/04-collection.png" width="260" alt="收集图鉴"> |
+
+| 实时地图 | 传闻任务 | 个人档案 |
+|---|---|---|
+| <img src="pics/05-live-map.png" width="260" alt="实时地图"> | <img src="pics/06-rumors.png" width="260" alt="传闻任务"> | <img src="pics/07-profile.png" width="260" alt="个人档案"> |
+
+今日记录（时间线与 RPC 日志，便于确认 Switch 2 与服务端通信状态）：
+
+<img src="pics/08-daily-log.png" width="520" alt="今日记录">
 
 ## 编译
 
