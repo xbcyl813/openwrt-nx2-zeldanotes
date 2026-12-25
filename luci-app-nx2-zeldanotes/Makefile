@@ -7,6 +7,7 @@ PKG_RELEASE:=1
 LUCI_TITLE:=LuCI support for local Zelda Notes server
 LUCI_DEPENDS:=+nx2-zeldanotes +luci-base +rpcd
 LUCI_PKGARCH:=all
+PKG_PO_VERSION?=0.$(shell date +%y%m%d).$(shell date +%H%M%S)
 
 define Package/$(PKG_NAME)/postinst
 #!/bin/sh
