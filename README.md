@@ -6,7 +6,7 @@
 > 本插件只提供本地 Zelda Notes 服务，**本身不负责阻断主机联网**。如果主机仍能连上任天堂服务器，存在**主机系统升级、在线验证、账号/设备封禁或屏蔽破解入口**等风险。请使用以下任一方案彻底阻断任天堂服务：
 >
 > 1. **推荐：配合 `luci-app-switch2-block`** —— 启用后按本文档配置 `list spoof_domain 'porter.local'` 与 `option spoof_ip '<路由器 IP>'`，同时由该插件阻断任天堂服务器域名/IP 并劫持主机 DNS；若已安装 `switch2-block` 但漏配 `porter.local`，本插件 LuCI 页面会提供「一键配置 switch2-block DNS」按钮（详见下文）；
-> 2. **或使用最新版 AdGuard Home** —— 在「过滤器」→「已阻止的服务」（Filters → Blocked services）中直接勾选屏蔽任天堂服务（Nintendo），**无需自行导入或维护第三方规则列表**；确认该设置对 Switch 2 主机生效（全局设置，或在该主机的客户端设置中单独勾选；客户端设置优先于全局设置），同时为 `porter.local` 配置指向路由器的本地 DNS 重写。
+> 2. **或使用最新版 AdGuard Home** —— 在「过滤器」→「已阻止的服务」（Filters → Blocked services）中直接勾选屏蔽任天堂服务（Nintendo），**无需自行导入或维护第三方规则列表**；确认该设置对 Switch 2 主机生效。
 >
 > **插件安装后默认不启用，也不会开机自启，必须手动启用。** 启用前插件会自动验证路由器是否已完全阻断任天堂服务器（内置与 `luci-app-switch2-block` 一致的 46 个域名清单）；若仍能连通，则拒绝启用并列出可连通域名与上述风险提示。完成阻断并通过预检后，再在 LuCI 页面手动勾选「Enable」并保存，同时确认 `porter.local` 解析到路由器本机 IP。
 
