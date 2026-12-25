@@ -76,13 +76,13 @@ def main():
     ap.add_argument("--sdk", required=True, help="Path to the OpenWrt SDK root")
     ap.add_argument(
         "--roots",
-        default="nx2-zeldanotes,nx2-zeldanotes-atlas,luci-app-nx2-zeldanotes",
+        default="nx2-zeldanotes,luci-app-nx2-zeldanotes",
         help="Comma-separated target package names",
     )
     ap.add_argument(
         "--force",
         default="python3,python3-sqlite3,rpcd,luci-base,"
-        "nx2-zeldanotes,nx2-zeldanotes-atlas,luci-app-nx2-zeldanotes,"
+        "nx2-zeldanotes,luci-app-nx2-zeldanotes,"
         "luci-i18n-nx2-zeldanotes-zh-cn",
         help="Comma-separated CONFIG_PACKAGE_* symbols to keep enabled",
     )

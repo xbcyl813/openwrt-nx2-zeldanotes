@@ -305,5 +305,5 @@ if command -v python3 >/dev/null 2>&1 && ! python3 -c 'import sqlite3' >/dev/nul
 fi
 
 echo "依赖已全部就绪。现在可在 LuCI 网页端（系统 → 软件包 → 上传软件包）手动安装插件本体："
-echo "  nx2-zeldanotes、nx2-zeldanotes-atlas（可选）、luci-app-nx2-zeldanotes、luci-i18n-nx2-zeldanotes-zh-cn（可选）"
+echo "  nx2-zeldanotes（已内置地图图鉴与 UI 素材）、luci-app-nx2-zeldanotes、luci-i18n-nx2-zeldanotes-zh-cn（可选）"
 exit 0

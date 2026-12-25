@@ -22,7 +22,7 @@ jobs:
           SDK_DIR: ${{ runner.temp }}/openwrt-sdk
         run: |
           cd "$SDK_DIR"
-          PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_nx2-zeldanotes-atlas=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m'
+          PKGS='CONFIG_PACKAGE_python3=m CONFIG_PACKAGE_python3-sqlite3=m CONFIG_PACKAGE_rpcd=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_nx2-zeldanotes=m CONFIG_PACKAGE_luci-app-nx2-zeldanotes=m'
           printf '%s\n' CONFIG_HAVE_DOT_CONFIG=y > .config
           ./scripts/config/conf --allnoconfig Config.in > /tmp/allno.log 2>&1
           echo "AFTER allnoconfig: =m $(grep -c '^CONFIG_PACKAGE_.*=m$' .config) =y $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) notset $(grep -c '^# CONFIG_PACKAGE_.* is not set' .config)"

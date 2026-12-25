@@ -68,9 +68,8 @@ check_group() {
 echo "nx2-zeldanotes dependency check"
 echo "package manager: $MANAGER"
 
-check_group "core (required)" python3 python3-sqlite3 nx2-zeldanotes
+check_group "core (required, includes bundled atlas data)" python3 python3-sqlite3 nx2-zeldanotes
 check_group "LuCI (optional)" luci-app-nx2-zeldanotes luci-base rpcd
-check_group "atlas data (optional)" nx2-zeldanotes-atlas
 
 echo
 echo "== runtime =="

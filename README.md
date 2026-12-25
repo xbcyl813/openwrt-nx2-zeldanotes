@@ -38,12 +38,11 @@
    - 两者都不装时，保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
 4. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`，可运行 `scripts/install-nx2-zeldanotes-deps.sh` 一键补齐）。
 
-## 四个包
+## 三个包
 
 | 包 | 内容 | 依赖 | 体积 |
 |---|---|---|---|
-| `nx2-zeldanotes` | 服务端 `/usr/bin/nx2-zeldanotes-server`、`grpc_compat.py`、`uci_config.py`、手机页三件套、UCI、procd init | `+python3 +python3-sqlite3` | ~385 KB |
-| `nx2-zeldanotes-atlas` | 8.19 MB 图鉴/地图/UI 静态素材（可选；不装则图鉴页为空） | `+nx2-zeldanotes` | ~8.2 MB |
+| `nx2-zeldanotes` | 服务端 `/usr/bin/nx2-zeldanotes-server`、`grpc_compat.py`、`uci_config.py`、手机页三件套、地图图鉴与 UI 静态素材（Ocarina Atlas 数据已内置）、UCI、procd init | `+python3 +python3-sqlite3` | ~8.5 MB |
 | `luci-app-nx2-zeldanotes` | LuCI 管理页 + Python rpcd 后端 + menu/ACL（英文界面） | `+nx2-zeldanotes +luci-base +rpcd` | ~31 KB |
 | `luci-i18n-nx2-zeldanotes-zh-cn` | LuCI 简体中文语言包（可选，独立安装） | `+luci-app-nx2-zeldanotes` | ~2 KB |
 
@@ -58,7 +57,7 @@
 - 自动触发：`release: published`（在 GitHub 上点 **Releases → Draft a new release → Publish release** 即自动编译并把全部产物上传到该 Release）
 - 手动触发：**Actions → Run workflow**（可填 `version` 覆盖包版本号，可填 `release_tag` 把产物直接上传到指定已有 Release；两者都留空则只产出 Artifacts）
 - SDK 目录使用 `actions/cache` 缓存，重复编译跳过下载与 feeds 更新；直接编译目标包目录（不触发 509 个内核模块与 toolchain 全编译），并预先编译 LuCI 宿主工具 `po2lmo`/`jsmin`
-- `packages` job：按矩阵编译 `24.10.5`（`.ipk`）与 `25.12.7`（`.apk`，已修补 OpenWrt 高危漏洞），产出四个独立安装包（含单独的简体中文语言包）。**只编译插件安装包，不构建完整 OpenWrt 固件。**
+- `packages` job：按矩阵编译 `24.10.5`（`.ipk`）与 `25.12.7`（`.apk`，已修补 OpenWrt 高危漏洞），产出三个独立安装包（`nx2-zeldanotes` 已内置地图图鉴与 UI 素材，另有 LuCI 管理页与单独的简体中文语言包）。**只编译插件安装包，不构建完整 OpenWrt 固件。**
 - `zn-nup-patcher` job：在 Windows runner 上在线编译 `ZnNupPatcher.exe` 单文件工具（不包含 .NET 运行库）
 - 编译产物在对应 Run 页面的 **Artifacts** 下载；发布 Release 或填写 `release_tag` 时 `release` job 会把安装包按平台各打成一个 zip（`nx2-zeldanotes-openwrt-24.10.5-ipk.zip`、`nx2-zeldanotes-openwrt-25.12.7-apk.zip`），连同 `ZnNupPatcher.exe` 一起发布到对应 GitHub Release，不再散放单个 ipk/apk
 - 已关闭自动 changelog；发布时在 **Releases → Describe this release** 简短说明本次版本内容与适用 OpenWrt 版本即可，重复上传产物不会覆盖已有说明
@@ -102,12 +101,12 @@ sh scripts/install-nx2-zeldanotes-deps.sh --no-update  # 跳过 opkg/apk update
 sh scripts/install-nx2-zeldanotes-deps.sh --with-zh-cn # 额外装 luci-i18n-base-zh-cn（LuCI 中文基础包）
 ```
 
-依赖齐备后，在 LuCI「系统 → 软件包 → 上传软件包」手动安装 `nx2-zeldanotes`、`nx2-zeldanotes-atlas`（可选）、`luci-app-nx2-zeldanotes`、`luci-i18n-nx2-zeldanotes-zh-cn`（可选，插件中文界面）。
+依赖齐备后，在 LuCI「系统 → 软件包 → 上传软件包」手动安装 `nx2-zeldanotes`（已内置地图图鉴与 UI 素材）、`luci-app-nx2-zeldanotes`、`luci-i18n-nx2-zeldanotes-zh-cn`（可选，插件中文界面）。
 
 ### 命令行直接安装
 
 ```sh
-opkg install nx2-zeldanotes_*.ipk nx2-zeldanotes-atlas_*.ipk luci-app-nx2-zeldanotes_*.ipk
+opkg install nx2-zeldanotes_*.ipk luci-app-nx2-zeldanotes_*.ipk
 opkg install luci-i18n-nx2-zeldanotes-zh-cn_*.ipk   # 可选：简体中文界面
 # 或 25.12+: apk add --allow-untrusted .../*.apk
 # apk add --allow-untrusted luci-i18n-nx2-zeldanotes-zh-cn-*.apk
@@ -244,7 +243,7 @@ python3 tests/test_h2c_compat.py            # 5 项真实 h2c 协议回归
 | 全球统计 / 好友榜 / amiibo NFC | 任天堂云端与主机硬件功能，本地以替代数据实现。 |
 | 图鉴精度 / 原版素材 | 深层功能依赖 romfs 数据，需 PC 解包导出后导入。 |
 | 闪存磨损 | SQLite WAL 频繁写盘，建议把 `data_dir` 设为 USB 挂载点。 |
-| 版权 | 见 `nx2-zeldanotes-atlas/NOTICE.txt`；UI 素材公开再分发前需确认权利。 |
+| 版权 | 见 `nx2-zeldanotes/NOTICE.txt`（内置 Ocarina Atlas 数据版权声明）；UI 素材公开再分发前需确认权利。 |
 
 ## 与上游的关系
 

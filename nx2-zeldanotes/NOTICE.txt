@@ -1,4 +1,4 @@
-nx2-zeldanotes-atlas — data attribution and redistribution notice
+nx2-zeldanotes — bundled data attribution and redistribution notice
 ================================================================
 
 The bundled static data is copied from the upstream project

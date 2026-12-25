@@ -1,13 +1,17 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 # Place this directory at package/nx2-zeldanotes inside an OpenWrt SDK.
+# Bundled map/collectible data from Ocarina Atlas is AGPL-3.0-only, so the
+# combined package is licensed AGPL-3.0-only (server code itself is GPL-3.0-or-later).
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nx2-zeldanotes
 PKG_VERSION:=0.1.0
 PKG_RELEASE:=1
-PKG_LICENSE:=GPL-3.0-or-later
-# NOTE: confirm upstream licensing before public redistribution; the optional
-# nx2-zeldanotes-atlas package carries AGPL-3.0 data from Ocarina Atlas.
+PKG_LICENSE:=AGPL-3.0-only
+PKG_LICENSE_FILES:=files/usr/share/nx2-zeldanotes/static/atlas/LICENSE-Ocarina-Atlas.txt \
+	files/usr/share/nx2-zeldanotes/static/atlas/LICENSE-Clawshot-MIT.txt NOTICE.txt
+# NOTE: confirm upstream licensing before public redistribution; bundled data
+# includes Ocarina Atlas (AGPL-3.0) and Clawshot (MIT) derived assets.
 PKG_ARCH:=all
 
 include $(INCLUDE_DIR)/package.mk
@@ -22,7 +26,8 @@ endef
 define Package/nx2-zeldanotes/description
  Self-hosted offline Zelda Notes server for The Legend of Zelda: Ocarina of Time
  (Switch 2). Speaks NPLN gRPC over cleartext h2c on :6677 and serves the phone
- UI + API on :6678. Disabled by default: before enabling, the router must
+ UI (with bundled Ocarina Atlas maps, collectible data and UI assets) + API
+ on :6678. Disabled by default: before enabling, the router must
  block Nintendo servers (via luci-app-switch2-block or AdGuard Home); a
  pre-enable check refuses to start if Nintendo hosts are reachable.
 endef
@@ -64,6 +69,10 @@ define Package/nx2-zeldanotes/install
 	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/index.html $(1)/usr/share/nx2-zeldanotes/static/
 	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/style.css $(1)/usr/share/nx2-zeldanotes/static/
 	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/app.js $(1)/usr/share/nx2-zeldanotes/static/
+	$(INSTALL_DATA) ./files/usr/share/nx2-zeldanotes/static/atlas.json $(1)/usr/share/nx2-zeldanotes/static/
+	$(CP) -r ./files/usr/share/nx2-zeldanotes/static/atlas $(1)/usr/share/nx2-zeldanotes/static/
+	$(CP) -r ./files/usr/share/nx2-zeldanotes/static/assets $(1)/usr/share/nx2-zeldanotes/static/
+	$(INSTALL_DATA) ./NOTICE.txt $(1)/usr/share/nx2-zeldanotes/static/ATTRIBUTION.txt
 	$(INSTALL_CONF) ./files/etc/config/nx2-zeldanotes $(1)/etc/config/nx2-zeldanotes
 	$(INSTALL_BIN) ./files/etc/init.d/nx2-zeldanotes $(1)/etc/init.d/nx2-zeldanotes
 endef

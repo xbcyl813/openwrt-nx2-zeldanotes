@@ -71,7 +71,7 @@ say "json syntax + ACL/menu OK"
 
 # 5. Version consistency across Makefiles
 V=$(grep '^VERSION:=' Makefile | cut -d'=' -f2 | tr -d '\r')
-for pkg in nx2-zeldanotes nx2-zeldanotes-atlas luci-app-nx2-zeldanotes; do
+for pkg in nx2-zeldanotes luci-app-nx2-zeldanotes; do
 	pv=$(grep '^PKG_VERSION:=' "$pkg/Makefile" | cut -d'=' -f2 | tr -d '\r')
 	[ "$pv" = "$V" ] || err "$pkg PKG_VERSION ($pv) != VERSION ($V)"
 done
@@ -110,13 +110,13 @@ PY
 say "LF line endings OK"
 
 # 7. Atlas data pack presence (Makefile copies these at build time)
-ATLAS=nx2-zeldanotes-atlas/files/usr/share/nx2-zeldanotes/static
+ATLAS=nx2-zeldanotes/files/usr/share/nx2-zeldanotes/static
 for f in "$ATLAS/atlas.json" \
 	"$ATLAS/atlas/LICENSE-Ocarina-Atlas.txt" \
 	"$ATLAS/atlas/LICENSE-Clawshot-MIT.txt" \
 	"$ATLAS/atlas/hyrule-full.webp" \
 	"$ATLAS/assets/zeldanotes/oot_logo_crop.png" \
-	nx2-zeldanotes-atlas/NOTICE.txt; do
+	nx2-zeldanotes/NOTICE.txt; do
 	[ -s "$f" ] || err "missing atlas data/license: $f"
 done
 ACOUNT=$(find "$ATLAS" -type f 2>/dev/null | wc -l | tr -d ' ')

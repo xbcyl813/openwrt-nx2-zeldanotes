@@ -3,6 +3,6 @@
 sh install-nx2-zeldanotes-deps.sh               # 检查并自动安装缺失依赖（默认）
 3、在包管理菜单中，上传安装插件
 安装顺序：
-nx2-zeldanotes_0.1.0-r1_x86_64.ipk 、 nx2-zeldanotes-atlas_0.1.0-r1_x86_64.ipk 、 luci-app-nx2-zeldanotes_0.1.0-r1_all.ipk 、 luci-i18n-nx2-zeldanotes-zh-cn_0.261224.60633_all.ipk
+nx2-zeldanotes_0.1.0-r1_x86_64.ipk 、 luci-app-nx2-zeldanotes_0.1.0-r1_all.ipk 、 luci-i18n-nx2-zeldanotes-zh-cn_0.261224.60633_all.ipk（地图图鉴与 UI 素材已内置在 nx2-zeldanotes 中）
 
 安全警示：OpenWrt 存在免登录获取 root 的高危漏洞（GHSA-788h-w5m4-j5xv / CVE-2026-53921，CVSS 9.8），24.10 及更早版本无修复；除非固件已升级到 25.12.7 及以上，否则不要为了使用 Zelda Notes 把路由器管理界面或 6677/6678 端口暴露到公网。Zelda Notes 仅需局域网访问。
