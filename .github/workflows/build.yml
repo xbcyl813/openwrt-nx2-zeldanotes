@@ -1,7 +1,8 @@
-name: Build nx2-zeldanotes OpenWrt packages and firmware
+name: Build nx2-zeldanotes (OpenWrt packages, firmware, NUP patcher)
 
 on:
   push:
+    branches: [ main ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
@@ -9,8 +10,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   packages:
+    name: Packages (${{ matrix.sdk_ver }} / ${{ matrix.format }})
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -18,7 +24,7 @@ jobs:
         include:
           - sdk_ver: "24.10.5"
             format: "ipk"
-          - sdk_ver: "25.12.6"
+          - sdk_ver: "25.12.7"
             format: "apk"
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +36,8 @@ jobs:
           python3 tests/test_uci_smoke.py
           python3 tests/test_rpcd.py
           node tests/test_luci_rpc.js
+      - name: Install zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
       - name: Setup OpenWrt SDK
         env:
           SDK_DIR: ${{ runner.temp }}/openwrt-sdk
@@ -60,8 +68,10 @@ jobs:
         with:
           name: packages-${{ matrix.format }}-${{ matrix.sdk_ver }}
           path: out/*
+          if-no-files-found: error
 
   firmware:
+    name: Firmware (${{ matrix.sdk_ver }} / ${{ matrix.format }})
     needs: packages
     runs-on: ubuntu-22.04
     strategy:
@@ -70,18 +80,18 @@ jobs:
         include:
           - sdk_ver: "24.10.5"
             format: "ipk"
-          - sdk_ver: "25.12.6"
+          - sdk_ver: "25.12.7"
             format: "apk"
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: packages-${{ matrix.format }}-${{ matrix.sdk_ver }}
           path: packages
-      - name: Setup OpenWrt Image Builder
+      - name: Install zstd and setup OpenWrt Image Builder
         env:
           IB_DIR: ${{ runner.temp }}/openwrt-imagebuilder
         run: |
-          command -v zstd >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq zstd; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq zstd
           BASE="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/x86/64"
           FILE=$(curl -sL "$BASE/" | grep -oE "openwrt-imagebuilder-${{ matrix.sdk_ver }}-x86-64\.Linux-x86_64\.tar\.(xz|zst)" | head -n1)
           test -n "$FILE"
@@ -98,7 +108,7 @@ jobs:
           mkdir -p out
           make -C "$IB_DIR" image \
             PROFILE="generic" \
-            PACKAGES="luci python3 python3-sqlite3 nx2-zeldanotes nx2-zeldanotes-atlas luci-app-nx2-zeldanotes" \
+            PACKAGES="luci python3 python3-sqlite3 nx2-zeldanotes nx2-zeldanotes-atlas luci-app-nx2-zeldanotes luci-i18n-nx2-zeldanotes-zh-cn" \
             BIN_DIR="$PWD/out" \
             EXTRA_IMAGE_NAME="nx2-zeldanotes"
           ls -lh out/
@@ -107,3 +117,38 @@ jobs:
         with:
           name: firmware-${{ matrix.format }}-${{ matrix.sdk_ver }}
           path: out/*
+          if-no-files-found: error
+
+  zn-nup-patcher:
+    name: NUP patcher (Windows single-file exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish framework-dependent single-file exe (no .NET runtime bundled)
+        working-directory: tools/zn-nup-patcher
+        run: dotnet publish ZnNupPatcher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zn-nup-patcher-win-x64
+          path: tools/zn-nup-patcher/dist/ZnNupPatcher.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ packages, firmware, zn-nup-patcher ]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: List release assets
+        run: ls -lh dist/
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

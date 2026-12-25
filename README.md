@@ -10,6 +10,15 @@
 >
 > **插件安装后默认不启用，也不会开机自启，必须手动启用。** 启用前插件会自动验证路由器是否已完全阻断任天堂服务器（内置与 `luci-app-switch2-block` 一致的 46 个域名清单）；若仍能连通，则拒绝启用并列出可连通域名与上述风险提示。完成阻断并通过预检后，再在 LuCI 页面手动勾选「Enable」并保存，同时确认 `porter.local` 解析到路由器本机 IP。
 
+> [!CAUTION]
+> **OpenWrt 公网暴露风险：除非固件已升级到修补版本，否则不要为了使用 Zelda Notes 把路由器管理界面或端口暴露到公网！**
+>
+> OpenWrt 的 `uhttpd` / `uhttpd-mod-ubus` 曾存在**免登录即可获取 root 权限** 的严重漏洞（GHSA-788h-w5m4-j5xv / CVE-2026-53921，CVSS 9.8）：只要能访问 LuCI Web 管理页面，无需账号密码就可能执行命令。**修改管理员密码无法缓解**，且 OpenWrt 24.10 及更早版本已停止安全维护、没有对应修复版本。
+>
+> - 已修复版本：**OpenWrt 25.12.7 及以上**（或单独升级 `uhttpd` 到 `2026.11.05~93b05e0b` 及以上）；24.10 系列如需修复须迁移到 25.12.7+。
+> - Zelda Notes 只需要 Switch 2 与手机在**局域网内**访问路由器的 `6677` / `6678` 端口，**完全不需要开放 WAN 端口或公网管理（LuCI / SSH）**。
+> - 若确需远程访问，请先升级到已修补固件，并优先使用 VPN（如 WireGuard）而非直接把管理口或 6677/6678 映射到公网；同时检查防火墙，确保 WAN 侧默认拒绝访问。
+
 本项目基于https://github.com/xiangpenpendexiaoye/zelda-notes-offline-nx2 重构，特感谢项目作者 xiangpenpendexiaoye 的出色工作！
 
 把 `zelda-notes-offline-nx2`（塞尔达传说：时之笛 Switch 2 版 Zelda Notes 本地服务端）移植到 OpenWrt 的插件。
@@ -42,11 +51,17 @@
 
 ## 编译
 
-本机无 OpenWrt SDK 时，直接把本目录推到 GitHub，`.github/workflows/build.yml` 会在 GitHub Actions 上按矩阵编译：
+### GitHub 在线编译（无需本机 SDK）
 
-- `24.10.5` → `.ipk`，`25.12.6` → `.apk`
-- `packages` job：产出四个独立安装包（含单独的简体中文语言包；自动从官方源拉取 `python3`、`python3-sqlite3` 依赖）
-- `firmware` job：用 Image Builder 把 `luci`、`python3`、`python3-sqlite3` 与三个插件包一起预装进 `x86/64` 的 squashfs sysupgrade 固件（内置文件不占 overlay，刷机即用）
+`.github/workflows/build.yml` 会在以下情况自动运行，也可在 GitHub 仓库 **Actions → Build nx2-zeldanotes → Run workflow** 手动触发：
+
+- 推送到 `main` 分支、推送 `v*` 标签、PR，或手动 `workflow_dispatch`
+- `packages` job：按矩阵编译 `24.10.5`（`.ipk`）与 `25.12.7`（`.apk`，已修补 OpenWrt 高危漏洞），产出四个独立安装包（含单独的简体中文语言包；自动从官方源拉取 `python3`、`python3-sqlite3` 依赖）
+- `firmware` job：用 Image Builder 把 `luci`、`python3`、`python3-sqlite3` 与四个插件包一起预装进 `x86/64` 的 squashfs sysupgrade 固件（内置文件不占 overlay，刷机即用）
+- `zn-nup-patcher` job：在 Windows runner 上在线编译 `ZnNupPatcher.exe` 单文件工具（不包含 .NET 运行库）
+- 编译产物在对应 Run 页面右下角 **Artifacts** 下载；推送 `v*` 标签时 `release` job 会把全部产物自动发布到该版本的 GitHub Release
+
+本机无 OpenWrt SDK 时，直接使用上述在线编译即可。
 
 本地有 SDK 时：
 

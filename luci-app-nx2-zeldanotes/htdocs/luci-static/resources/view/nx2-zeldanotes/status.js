@@ -34,6 +34,12 @@ return view.extend({
 			: _('Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; porter.local is mapped in the router default DNS and resolves for all devices using this router as DNS.');
 		dnsScopeHint = dnsScopeHint.replace('<lan_ip>', status.lan_ip || location.hostname);
 
+		var wanWarn = E('div', { 'class': 'alert-message danger', 'style': 'border-left:4px solid #c62828' }, [
+			E('p', {}, _('Security warning: Do not expose this OpenWrt router to the public internet for Zelda Notes unless the firmware is patched against the critical pre-login uhttpd/ubus root vulnerability (GHSA-788h-w5m4-j5xv / CVE-2026-53921, CVSS 9.8). Fixed in OpenWrt 25.12.7+ (or uhttpd >= 2026.11.05~93b05e0b); OpenWrt 24.10 and older have no fix, and changing the admin password does not mitigate it.')),
+			E('p', {}, _('Zelda Notes only needs LAN access from the Switch 2 and phone. Keep LuCI/SSH and ports 6677/6678 off the WAN; use a VPN for remote access instead.'))
+		]);
+		body.appendChild(wanWarn);
+
 		var info = E('div', { 'class': 'cbi-section' }, [
 			E('h3', _('Status')),
 			E('div', {}, [

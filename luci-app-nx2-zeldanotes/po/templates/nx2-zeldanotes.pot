@@ -322,3 +322,18 @@ msgstr ""
 #: root/usr/libexec/rpcd/nx2-zeldanotes
 msgid "Nintendo servers are blocked; the plugin may be enabled."
 msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid ""
+"Security warning: Do not expose this OpenWrt router to the public internet "
+"for Zelda Notes unless the firmware is patched against the critical pre-login "
+"uhttpd/ubus root vulnerability (GHSA-788h-w5m4-j5xv / CVE-2026-53921, CVSS "
+"9.8). Fixed in OpenWrt 25.12.7+ (or uhttpd >= 2026.11.05~93b05e0b); OpenWrt "
+"24.10 and older have no fix, and changing the admin password does not mitigate it."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid ""
+"Zelda Notes only needs LAN access from the Switch 2 and phone. Keep "
+"LuCI/SSH and ports 6677/6678 off the WAN; use a VPN for remote access instead."
+msgstr ""
