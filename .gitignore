@@ -10,3 +10,8 @@ Thumbs.db
 # 本地归档的编译产物（ipk / apk），不作为源码提交
 package/ipk/
 package/apk/
+# C# 中间编译产物（tools/zn-nup-patcher/dist/ZnNupPatcher.exe 作为单文件成品提交）
+bin/
+obj/
+tools/zn-nup-patcher/dist/*
+!tools/zn-nup-patcher/dist/ZnNupPatcher.exe

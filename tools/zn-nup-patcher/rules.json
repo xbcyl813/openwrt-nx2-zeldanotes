@@ -1,0 +1,25 @@
+{
+  "name": "zelda-notes-g2",
+  "target_glob": "exefs/main",
+  "rules": [
+    {
+      "id": "npln_endpoint",
+      "type": "string",
+      "segment": "ro",
+      "find": "%s.%s%s.t.npln.srv.nintendo.net:443",
+      "replace": "{host}",
+      "already": "porter.local:6677",
+      "required": true
+    },
+    {
+      "id": "npln_tls_flag",
+      "type": "npln_tls_auto",
+      "endpoint_rule": "npln_endpoint",
+      "lookback": 32,
+      "expect": "0x01",
+      "value": "0x00",
+      "already_expect": "0x00",
+      "required": true
+    }
+  ]
+}

@@ -22,7 +22,7 @@
 ## 前置条件
 
 1. **已阻断 Switch 2 连接任天堂服务器（安全前提，不可跳过）**：安装并配置 `luci-app-switch2-block`，或使用最新版 AdGuard Home 在「过滤器」→「已阻止的服务」中勾选屏蔽任天堂服务（详见顶部警告）。此步未完成前，插件会拒绝启用。
-2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，不在本插件内）。
+2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，可使用本仓库附带的 `tools/zn-nup-patcher/ZnNupPatcher.exe`，详见下文「NUP 改造小工具」）。
 3. 完成 `porter.local` 解析到路由器本机 IP：
    - 使用 `luci-app-switch2-block` 时配置 `list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`；若检测到 `switch2-block` 已启用但缺少该条，可在插件 LuCI 页面点击「一键配置 switch2-block DNS」自动补齐；
    - 使用 AdGuard Home 阻断时，在「过滤器」→「已阻止的服务」中勾选任天堂服务，并添加 `porter.local` 指向路由器的本地 DNS 重写（或让主机 DNS 走路由器 dnsmasq 并启用本插件 `dns_spoof=1`）；
@@ -196,7 +196,17 @@ config service 'main'
 
 **更关键的是安全反效果**：不改 NUP 就必须允许 Switch 2 解析 `*.t.npln.srv.nintendo.net`，这与「彻底阻断任天堂服务器」的前提直接冲突；一旦 DNS 劫持失效（主机改 DNS、DoH、IPv6 泄漏），客户端就会直连真任天堂服务器。打完 NUP 后客户端不再请求任天堂域名，DNS 与防火墙才能一刀切全阻断。
 
-因此 DNS 劫持在现方案中的定位是**「已改 NUP 的最后一公里」**：只负责把 `porter.local` 解析到路由器 IP（`switch2-block` 的 `spoof_domain`、AdGuard Home 本地 DNS 重写，或未装前两者时本插件的 `dns_spoof=1`）。NUP 补丁仍需在 PC 侧用 SeedSwap 打一次，之后服务端与 DNS 配置才全部在路由器上完成。
+因此 DNS 劫持在现方案中的定位是**「已改 NUP 的最后一公里」**：只负责把 `porter.local` 解析到路由器 IP（`switch2-block` 的 `spoof_domain`、AdGuard Home 本地 DNS 重写，或未装前两者时本插件的 `dns_spoof=1`）。NUP 补丁仍需在 PC 侧打一次，之后服务端与 DNS 配置才全部在路由器上完成。
+
+## NUP 改造小工具（附加代码）
+
+`tools/zn-nup-patcher/` 是本插件附带的 Windows 独立小工具，延续 `NupEditor` 风格，把原始 NUP 改造成可使用 `nx2-zeldanotes` 的版本：
+
+- 成品 `dist/ZnNupPatcher.exe` 为**单一应用程序**，不包含 .NET 运行库（需系统已安装 **.NET 8 Desktop Runtime x64**）；纯托管实现，内置 ZBIC ↔ zstd 与 LZ4 编解码，无需 Python / native DLL。
+- **版本无关**：不硬编码单一版本偏移，沿 `endpoint 字符串 VA → text 段 ADRP+ADD → data 段 ADRP+LDR 指针槽 → TLS 标志字节` 的 AArch64 引用链自动定位，同时支持 base 与 update 两个 pkg。
+- **安全约定**：原件始终只读；默认仅诊断/dry-run；只输出新文件 `<原名>_zn.nup`；写回后校验 TOC/记录/NSO 全部 SHA-256，并可开启整文件区间哈希 full-verify。
+- 图形界面：选 NUP → 「只读诊断」→「生成新文件」；也支持同一 exe 的 `inspect` / `discover` / `patch` 命令行模式。
+- 详细用法、规则格式与重新编译方式见 `tools/zn-nup-patcher/README.md`。
 
 ## 本地验证（不需要 SDK / 路由器）
 
