@@ -7,9 +7,12 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
-# 本地归档的编译产物（ipk / apk），不作为源码提交
+# 本地下载的编译产物与临时文件，不作为源码提交
 package/ipk/
 package/apk/
+package/*.zip
+package/*.exe
+scripts/readme.txt
 # C# 中间编译产物（tools/zn-nup-patcher/dist/ZnNupPatcher.exe 作为单文件成品提交）
 bin/
 obj/
