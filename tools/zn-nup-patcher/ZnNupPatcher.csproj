@@ -9,7 +9,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyTitle>Zelda Notes NUP 改造工具 v1.0</AssemblyTitle>
     <Product>Zelda Notes NUP 改造工具 v1.0</Product>
-    <Version>1.0.0</Version>
+    <Version>0.1.0</Version>
     <ApplicationHighDpiMode>DpiUnawareGdiScaled</ApplicationHighDpiMode>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>

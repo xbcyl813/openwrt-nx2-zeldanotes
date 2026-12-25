@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-nx2-zeldanotes
-PKG_VERSION:=1.0.0
+PKG_VERSION:=0.1.0
 PKG_RELEASE:=1
 LUCI_TITLE:=LuCI support for local Zelda Notes server
 LUCI_DEPENDS:=+nx2-zeldanotes +luci-base +rpcd

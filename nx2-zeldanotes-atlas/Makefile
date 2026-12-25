@@ -5,7 +5,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=nx2-zeldanotes-atlas
-PKG_VERSION:=1.0.0
+PKG_VERSION:=0.1.0
 PKG_RELEASE:=1
 PKG_LICENSE:=AGPL-3.0-only
 PKG_LICENSE_FILES:=files/usr/share/nx2-zeldanotes/static/atlas/LICENSE-Ocarina-Atlas.txt \
