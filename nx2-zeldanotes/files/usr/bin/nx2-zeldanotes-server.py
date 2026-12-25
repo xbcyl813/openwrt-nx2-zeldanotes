@@ -647,7 +647,7 @@ def get_document(req):
     path = doc_path(text(req, 1))
     if path not in DOC_GET_SEEN:
         DOC_GET_SEEN.add(path)
-        say("document", "GetDocument %s%s" % (path, "  (MISSING -> 404)" if path not in docs else ""))
+        say("document", "GetDocument %s%s" % (path, "  (absent -> gRPC NOT_FOUND, expected on first run)" if path not in docs else ""))
     with LOCK:
         if path not in docs:
             raise Status(grpc.StatusCode.NOT_FOUND, "no document " + path)

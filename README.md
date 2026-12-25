@@ -213,7 +213,7 @@ python3 tests/test_h2c_compat.py            # 5 项真实 h2c 协议回归
 |---|---|
 | 游戏 `/upload` 截图 | `IssueUploadUri` 默认返回 `https://`，路由器 443 自签证书未获主机信任；可在 UCI 试 `upload_scheme=http`（游戏 libcurl 是否接受明文需真机验证）。手机页 `/api/photos` 上传可用。 |
 | 系统 `/prepo` | 严格 90DNS 下主机不发此请求；服务端解析已保留，待主机侧拦截。 |
-| `GetDocument .../dailyReport` | 本地无该文档，返回 404 属预期。 |
+| `GetDocument .../dailyReport` | 本地无该文档，返回 gRPC `NOT_FOUND`（5）属预期：游戏随后调用 `IssueUploadUri` 上传日报；日志中的 `(absent -> gRPC NOT_FOUND, expected on first run)` 不是故障。 |
 | 全球统计 / 好友榜 / amiibo NFC | 任天堂云端与主机硬件功能，本地以替代数据实现。 |
 | 图鉴精度 / 原版素材 | 深层功能依赖 romfs 数据，需 PC 解包导出后导入。 |
 | 闪存磨损 | SQLite WAL 频繁写盘，建议把 `data_dir` 设为 USB 挂载点。 |
