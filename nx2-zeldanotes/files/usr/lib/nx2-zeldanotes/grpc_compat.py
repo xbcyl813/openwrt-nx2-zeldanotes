@@ -326,6 +326,7 @@ class Stream:
         self.msgs = queue.Queue()
         self._buf = bytearray()
         self._req_done = False
+        self.req_end_stream = False
         self.cancelled = False
         self.send_window = DEFAULT_WINDOW
         self.recv_window = DEFAULT_WINDOW
@@ -448,6 +449,8 @@ class Conn:
                         self.streams[sid] = st
                     if st is None:
                         continue
+                    if ftype == HEADERS:
+                        st.req_end_stream = bool(flags & FLAG_END_STREAM)
                     frag = payload
                     if flags & FLAG_PADDED:
                         pad = frag[0]
@@ -464,7 +467,7 @@ class Conn:
                             st.headers = dict(self.decoder.decode(block))
                         except Exception:
                             continue
-                        if flags & FLAG_END_STREAM:
+                        if st.req_end_stream:
                             st._req_done = True
                             st.msgs.put(None)
                         threading.Thread(target=self._rpc, args=(st,), daemon=True).start()
@@ -524,7 +527,10 @@ class Conn:
     def _trailers(self, st, code, detail):
         if self.closed or st.cancelled:
             return
-        hdrs = [(":status", "200"), ("content-type", "application/grpc"), ("grpc-status", str(code))]
+        # RFC 7540 8.1.2.1 / gRPC over HTTP/2: trailing HEADERS must not
+        # repeat ':status' or 'content-type' from the initial response; strict
+        # clients (e.g. console SDKs) reject pseudo-headers in trailers.
+        hdrs = [("grpc-status", str(code))]
         if detail:
             hdrs.append(("grpc-message", detail[:512].encode("utf-8").decode("latin-1")))
         try:

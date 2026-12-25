@@ -123,8 +123,12 @@ def call(host, port, path, payload, sid=1, huff=True):
         elif ftype == grpc.DATA:
             out.extend(data[5:struct.unpack_from(">I", data, 1)[0] + 5] if len(data) >= 5 else data)
         elif ftype == grpc.HEADERS:
-            trailers.update(dict(dec.decode(data)))
+            block = dict(dec.decode(data))
+            trailers.update(block)
             if flags & grpc.FLAG_END_STREAM:
+                # RFC 7540 8.1.2.1: no pseudo-headers / :status in trailers.
+                assert ":status" not in block, "pseudo-header in trailers: %r" % block
+                assert "grpc-status" in block, "missing grpc-status in trailers: %r" % block
                 end = True
     s.close()
     return bytes(out), trailers.get("grpc-status"), trailers.get("grpc-message")
