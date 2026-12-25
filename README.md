@@ -55,11 +55,12 @@
 
 `.github/workflows/build.yml` 会在以下情况自动运行，也可在 GitHub 仓库 **Actions → Build nx2-zeldanotes → Run workflow** 手动触发：
 
-- 推送到 `main` 分支、推送 `v*` 标签、PR，或手动 `workflow_dispatch`
-- `packages` job：按矩阵编译 `24.10.5`（`.ipk`）与 `25.12.7`（`.apk`，已修补 OpenWrt 高危漏洞），产出四个独立安装包（含单独的简体中文语言包；自动从官方源拉取 `python3`、`python3-sqlite3` 依赖）
+- 推送到 `main` 分支、推送 `v*` 标签、PR，或手动 **Actions → Run workflow**（可填 `version` 覆盖包版本号，可填 `release_tag` 把产物直接上传到指定已有 Release）
+- SDK 目录使用 `actions/cache` 缓存，重复编译跳过下载与 feeds 更新；直接编译目标包目录（不触发 509 个内核模块与 toolchain 全编译），并预先编译 LuCI 宿主工具 `po2lmo`/`jsmin`
+- `packages` job：按矩阵编译 `24.10.5`（`.ipk`）与 `25.12.7`（`.apk`，已修补 OpenWrt 高危漏洞），产出四个独立安装包（含单独的简体中文语言包）
 - `firmware` job：用 Image Builder 把 `luci`、`python3`、`python3-sqlite3` 与四个插件包一起预装进 `x86/64` 的 squashfs sysupgrade 固件（内置文件不占 overlay，刷机即用）
 - `zn-nup-patcher` job：在 Windows runner 上在线编译 `ZnNupPatcher.exe` 单文件工具（不包含 .NET 运行库）
-- 编译产物在对应 Run 页面右下角 **Artifacts** 下载；推送 `v*` 标签时 `release` job 会把全部产物自动发布到该版本的 GitHub Release
+- 编译产物在对应 Run 页面右下角 **Artifacts** 下载；推送 `v*` 标签或填写 `release_tag` 时 `release` job 会把全部产物自动发布到对应 GitHub Release
 
 本机无 OpenWrt SDK 时，直接使用上述在线编译即可。
 

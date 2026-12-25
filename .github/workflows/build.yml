@@ -6,6 +6,15 @@ on:
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: '安装包版本号（例如 1.0.0，留空则使用 Makefile 默认值）'
+        required: false
+        type: string
+      release_tag:
+        description: '可选：填入已有 Release 标签名（如 v1.0.0），填了会把产物上传到该 Release'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -38,9 +47,16 @@ jobs:
           node tests/test_luci_rpc.js
       - name: Install zstd
         run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
-      - name: Setup OpenWrt SDK
+      - name: Cache OpenWrt SDK
+        id: cache-sdk
+        uses: actions/cache@v4
+        with:
+          path: sdk
+          key: openwrt-sdk-v2-${{ matrix.sdk_ver }}
+      - name: Download and setup OpenWrt SDK
+        if: steps.cache-sdk.outputs.cache-hit != 'true'
         env:
-          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
+          SDK_DIR: ${{ github.workspace }}/sdk
         run: |
           BASE="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/x86/64"
           FILE=$(curl -sL "$BASE/" | grep -oE "openwrt-sdk-${{ matrix.sdk_ver }}-x86-64_gcc-[^\"']+\.tar\.(xz|zst)" | head -n1)
@@ -52,16 +68,24 @@ jobs:
           (cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a)
       - name: Sync packages
         env:
-          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
+          SDK_DIR: ${{ github.workspace }}/sdk
         run: make sync SDK_DIR="$SDK_DIR"
       - name: Build packages
         env:
-          SDK_DIR: ${{ runner.temp }}/openwrt-sdk
-        run: make build SDK_DIR="$SDK_DIR"
+          SDK_DIR: ${{ github.workspace }}/sdk
+          INPUT_VER: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          TARGET_VER="$INPUT_VER"
+          if [ -z "$TARGET_VER" ] && [ "$REF_TYPE" = "tag" ]; then
+            TARGET_VER="${REF_NAME#v}"
+          fi
+          make compile-only SDK_DIR="$SDK_DIR" PKG_VERSION_OVERRIDE="$TARGET_VER"
       - name: Collect artifacts
         run: |
           mkdir -p out
-          find "${{ runner.temp }}/openwrt-sdk/bin/packages" -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
+          find sdk/bin/packages -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
           ls -lh out/
           test -n "$(ls -A out)"
       - uses: actions/upload-artifact@v4
@@ -138,7 +162,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
     needs: [ packages, firmware, zn-nup-patcher ]
     runs-on: ubuntu-22.04
     steps:
@@ -150,5 +174,6 @@ jobs:
         run: ls -lh dist/
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
           files: dist/*
           generate_release_notes: true
