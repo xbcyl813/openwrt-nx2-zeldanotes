@@ -182,6 +182,22 @@ config service 'main'
    若返回路由器 LAN IP 即生效；同时 LuCI 页面会显示 `PORTER.LOCAL DNS: OK`。
 4. 一旦启用 `luci-app-switch2-block`，本插件会自动删除自己的映射文件并让位，避免冲突；此时按 `spoof_domain` 方式配置即可。如需完全关闭自动映射，把 `dns_spoof` 设为 `0`。
 
+### 能否不改游戏 NUP，只靠劫持 Switch 2 的 DNS 重定向到路由器本地？
+
+**不能。** DNS 劫持只决定「域名解析到哪个 IP」，而上游 `zelda-notes-offline-nx2` 的 NUP 补丁解决的是「客户端用哪套协议、哪个端口、什么身份去连」，这是三道不同的门：
+
+| 门 | 原版行为 | NUP 补丁 | 为什么 DNS 劫持过不去 |
+|---|---|---|---|
+| **TLS** | `exefs/main data+0x4E5761 = 0x01`，NPLN「use TLS」开启，连 `:443` | 改为 `0x00`，关闭 TLS，走明文 h2c | 把 `*.t.npln.srv.nintendo.net` 指向路由器后，客户端仍会发起 TLS 握手并校验证书；路由器没有任天堂域名的受信任证书，握手必然失败（上游 README 中游戏 `/upload` 因 libcurl 的 HTTPS 证书校验失败也是同一机制） |
+| **端点 / 端口** | `exefs/main ro+0x10DBED` 端点模板 `%s.%s%s.t.npln.srv.nintendo.net:443`（动态拼接） | 改为 `porter.local:6677` | 本插件服务是明文 h2c `:6677`；即使用 NAT 把 443 转到 6677，TLS ClientHello 与明文 h2c 也不兼容，且 DNS 需覆盖整个 `*.t.npln.srv.nintendo.net` 域族 |
+| **SDK 账号 / 时钟** | `exefs/sdk` 中 `nn::account` 的 `EnsureNetworkServiceAccountAvailable` / `IdToken` 检查、`nn::time` 的 `AsyncEnsureNetworkClockAvailabilityTask` 与网络时钟 | 绕过检查，伪造本地 token 与用户时钟 | 这些是主机系统服务调用，不是游戏发出的 NPLN DNS 请求，DNS 劫持碰不到；本插件也没有实现任天堂的账号/时钟服务 |
+
+理论上「完全不改 NUP」需要同时在主机系统信任库导入自签根 CA、由路由器在 443 做 TLS 终止反代（若存在证书固定仍会失败），并伪造整套 SDK 账号/时钟服务，复杂度和脆弱性都远高于修改 NUP 的 36 字节加两个 SDK 门。
+
+**更关键的是安全反效果**：不改 NUP 就必须允许 Switch 2 解析 `*.t.npln.srv.nintendo.net`，这与「彻底阻断任天堂服务器」的前提直接冲突；一旦 DNS 劫持失效（主机改 DNS、DoH、IPv6 泄漏），客户端就会直连真任天堂服务器。打完 NUP 后客户端不再请求任天堂域名，DNS 与防火墙才能一刀切全阻断。
+
+因此 DNS 劫持在现方案中的定位是**「已改 NUP 的最后一公里」**：只负责把 `porter.local` 解析到路由器 IP（`switch2-block` 的 `spoof_domain`、AdGuard Home 本地 DNS 重写，或未装前两者时本插件的 `dns_spoof=1`）。NUP 补丁仍需在 PC 侧用 SeedSwap 打一次，之后服务端与 DNS 配置才全部在路由器上完成。
+
 ## 本地验证（不需要 SDK / 路由器）
 
 ```sh

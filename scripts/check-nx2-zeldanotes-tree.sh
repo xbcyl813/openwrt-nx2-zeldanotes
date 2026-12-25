@@ -81,13 +81,25 @@ say "version consistency OK ($V)"
 #    reliable across Git Bash / MSYS2 where grep $'\r' can be swallowed).
 python3 - <<'PY' || err "CRLF line endings"
 import os
+import subprocess
 skip = {'.git', '__pycache__', 'ipk', 'apk', 'assets', 'static'}
 ext = {'.md', '.py', '.js', '.sh', '.json', '.yml', '.yaml', '.pot', '.po', '.txt', '.gitignore'}
+tracked = None
+try:
+    if subprocess.run(['git', 'rev-parse', '--is-inside-work-tree'],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+        out = subprocess.check_output(['git', 'ls-files', '-z'])
+        tracked = {p.decode('utf-8', 'replace') for p in out.split(b'\0') if p}
+except (OSError, subprocess.CalledProcessError):
+    tracked = None
 bad = []
 for root, dirs, files in os.walk('.'):
     dirs[:] = [d for d in dirs if d not in skip]
     for name in files:
         p = os.path.join(root, name)
+        rel = os.path.relpath(p, '.').replace(os.sep, '/')
+        if tracked is not None and rel not in tracked:
+            continue
         if os.path.splitext(name)[1] not in ext and name not in ('Makefile', '.gitignore', 'nx2-zeldanotes'):
             continue
         if b'\r' in open(p, 'rb').read():
