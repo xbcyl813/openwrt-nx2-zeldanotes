@@ -37,6 +37,7 @@
    - 使用 AdGuard Home 阻断时，在「过滤器」→「已阻止的服务」中勾选任天堂服务，并添加 `porter.local` 指向路由器的本地 DNS 重写（或让主机 DNS 走路由器 dnsmasq 并启用本插件 `dns_spoof=1`）；
    - 两者都不装时，保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
 4. 路由器有 Python 3 与 sqlite3 支持（`python3` + `python3-sqlite3`，可运行 `scripts/install-nx2-zeldanotes-deps.sh` 一键补齐）。
+5. 在《塞尔达传说：时之笛》游戏中进入**设置**，打开**笔记功能**；只有游戏内开启笔记后，才会向插件发送地图、图鉴、每日报告等数据，手机页才能收到实时内容。
 
 > **AdGuard Home 阻断示例**：在「过滤器 → 已阻止的服务」中直接勾选 **Nintendo**（无需自行导入或维护第三方规则列表），确认对 Switch 2 生效。
 >
