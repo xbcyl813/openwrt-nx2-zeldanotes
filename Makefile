@@ -27,10 +27,10 @@ build: sync
 		./scripts/config/conf --defconfig=.config Config.in && \
 		python3 "$(REPO_DIR)/scripts/minimize-sdk-config.py" --sdk "$(SDK_ABS)" && \
 		mkdir -p staging_dir/target-*/stamp staging_dir/target-x86_64_musl/stamp && \
-		export GNU_HOST_NAME="$$(scripts/config.guess)" HOST_OS="$$(uname)" HOST_ARCH="$$(uname -m)" && \
-		OPENWRT_BUILD=1 make -r package/nx2-zeldanotes/compile V=s && \
-		OPENWRT_BUILD=1 make -r package/nx2-zeldanotes-atlas/compile V=s && \
-		OPENWRT_BUILD=1 make -r package/luci-app-nx2-zeldanotes/compile V=s
+		export TOPDIR="$(SDK_ABS)" OPENWRT_BUILD=1 GNU_HOST_NAME="$$(scripts/config.guess)" HOST_OS="$$(uname)" HOST_ARCH="$$(uname -m)" && \
+		make -r -C package/nx2-zeldanotes compile && \
+		make -r -C package/nx2-zeldanotes-atlas compile && \
+		make -r -C package/luci-app-nx2-zeldanotes compile
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} +

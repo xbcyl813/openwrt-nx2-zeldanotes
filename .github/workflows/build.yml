@@ -61,7 +61,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p out
-          find "${{ runner.temp }}/openwrt-sdk/bin" -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
+          find "${{ runner.temp }}/openwrt-sdk/bin/packages" -type f \( -name '*nx2-zeldanotes*.ipk' -o -name '*nx2-zeldanotes*.apk' \) -exec cp {} out/ \;
           ls -lh out/
           test -n "$(ls -A out)"
       - uses: actions/upload-artifact@v4
