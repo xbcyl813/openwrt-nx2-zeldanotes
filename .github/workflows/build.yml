@@ -135,4 +135,5 @@ jobs:
             nx2-zeldanotes-openwrt-24.10.5-ipk.zip
             nx2-zeldanotes-openwrt-25.12.7-apk.zip
             ZnNupPatcher.exe
-          generate_release_notes: true
+          # 发布说明由维护者在 GitHub Release 页面手写，不自动堆砌 changelog
+          generate_release_notes: false
