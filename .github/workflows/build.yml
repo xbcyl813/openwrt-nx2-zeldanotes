@@ -118,11 +118,21 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          merge-multiple: true
-      - name: List release assets
-        run: ls -lh dist/
+      - name: Pack ipk / apk into one zip each
+        run: |
+          set -euo pipefail
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq zip
+          fi
+          (cd dist/packages-ipk-24.10.5 && zip -q -r "$GITHUB_WORKSPACE/nx2-zeldanotes-openwrt-24.10.5-ipk.zip" .)
+          (cd dist/packages-apk-25.12.7 && zip -q -r "$GITHUB_WORKSPACE/nx2-zeldanotes-openwrt-25.12.7-apk.zip" .)
+          cp dist/zn-nup-patcher-win-x64/ZnNupPatcher.exe "$GITHUB_WORKSPACE/ZnNupPatcher.exe"
+          ls -lh ./*.zip ./ZnNupPatcher.exe
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
-          files: dist/*
+          files: |
+            nx2-zeldanotes-openwrt-24.10.5-ipk.zip
+            nx2-zeldanotes-openwrt-25.12.7-apk.zip
+            ZnNupPatcher.exe
           generate_release_notes: true
