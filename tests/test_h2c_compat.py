@@ -199,6 +199,32 @@ def main():
         assert len(snap["trail"]) == 1 and any(e["kind"] == "map sync" for e in snap["events"]), snap
         print("PASS 5: SendMessage map_sync -> /api/full (trail + event populated)")
 
+        # 6. Optional: real grpcio client (uses indexed static HPACK entries such as
+        #    :method POST = 0x83). Guards against RFC 7541 1-based index off-by-one
+        #    regressions, which made strict clients dispatch every call to '/'.
+        saved = sys.modules.get("grpc")
+        try:
+            sys.modules.pop("grpc", None)
+            import grpc as real_grpc
+            ch = real_grpc.insecure_channel("127.0.0.1:%d" % port)
+            try:
+                r = list(ch.stream_stream("/nn.npln.auth.v1.Auth/ValidateToken")(iter([b""])))
+                assert r == [b""], r
+                # Unknown method must report UNIMPLEMENTED, not silently succeed on '/'
+                try:
+                    list(ch.stream_stream("/unknown.Service/Call")(iter([b""])))
+                    raise AssertionError("expected UNIMPLEMENTED")
+                except real_grpc.RpcError as e:
+                    assert e.code() == real_grpc.StatusCode.UNIMPLEMENTED, e
+                print("PASS 6: real grpcio indexed-HPACK method dispatch")
+            finally:
+                ch.close()
+        except ImportError:
+            print("SKIP 6: grpcio not installed")
+        finally:
+            if saved is not None:
+                sys.modules["grpc"] = saved
+
         print("ALL PASS")
     finally:
         srv.stop(0)

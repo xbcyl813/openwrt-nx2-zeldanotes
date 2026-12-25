@@ -225,9 +225,12 @@ class HPACKDecoder:
             size -= len(n) + len(v) + 32
 
     def _get(self, index):
-        if index < len(STATIC_TABLE):
-            return STATIC_TABLE[index]
-        idx = index - len(STATIC_TABLE)
+        # RFC 7541 Appendix A: HPACK indices are 1-based; STATIC_TABLE is 0-based.
+        if index < 1:
+            raise ValueError("HPACK index out of range: %d" % index)
+        if index <= len(STATIC_TABLE):
+            return STATIC_TABLE[index - 1]
+        idx = index - len(STATIC_TABLE) - 1
         if idx >= len(self.dynamic):
             raise ValueError("HPACK index out of range: %d" % index)
         return self.dynamic[idx]

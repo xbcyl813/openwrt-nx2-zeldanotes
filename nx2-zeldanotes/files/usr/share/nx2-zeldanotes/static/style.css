@@ -58,7 +58,7 @@ body[data-route="threads"]{
 .header-opt{font-size:18px;line-height:1}
 .sh-mid{flex:1;text-align:center;font-weight:600;font-size:15px;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .sh-right{display:flex;align-items:center;gap:2px}
-.conn{font-size:10px;color:#9fb0a4;text-align:right;line-height:1.1;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conn{font-size:10px;color:#9fb0a4;text-align:right;line-height:1.15;max-width:160px;white-space:normal;overflow-wrap:anywhere}
 #dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#555;margin-right:4px;vertical-align:middle}
 #dot.on{background:#57d6c0;box-shadow:0 0 6px #57d6c0}
 body[data-route="home"] .sub-header{display:none}
@@ -225,7 +225,7 @@ img.thumb{width:100%;border-radius:6px;display:block;border:1px solid var(--gold
   .rumor-art{height:130px;font-size:54px}
   .big{font-size:18px}
   .sh-mid{font-size:13px}
-  .conn{max-width:70px}
+  .conn{max-width:120px}
   .home-tile .cap{font-size:11px}
 }
 @media (max-width:759px) and (orientation:portrait){

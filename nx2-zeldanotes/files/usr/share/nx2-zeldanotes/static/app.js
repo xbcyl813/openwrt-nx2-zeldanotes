@@ -94,8 +94,8 @@ const STR = {
     tile_map: '地图', tile_gossip: '传闻任务', tile_hall: '万魔殿', tile_today: '今日记录',
     tile_playdata: '个人档案', tile_global: '大家的游玩数据', tile_photo: '相册工作室', tile_threads: '时之轨迹+',
     tile_amiibo: 'amiibo使用', tile_ocarina: '吹奏笛子', tile_quiz: '时之笛检定', tile_settings: '应用配置',
-    connecting: '连接中…', online: '在线', offline: '未连接', online_sec: '在线 · {n} 秒', online_pos: '在线 · 位置 {n} 秒前',
-    wait_game: '等待游戏连接…', wait_map: '游戏已连接 · 等待位置数据…',
+    connecting: '连接中…', online: '在线', offline: '未连接', online_sec: '在线 · {n}秒', online_pos: '在线 · {n}秒前',
+    wait_game: '等待游戏…', wait_map: '已连接 · 等待位置…',
     home_foot: '本地服务 · 已登录 {l} 次 · 文档 {d} · 上传 {u} · 游玩报告 {r}', home_wait: '本地 Zelda Notes · 等待数据…',
     more: '更多', area_completion: '区域完成度 {n}%', switch_era: '切换到林克当前的年代 >', recenter: '回到当前位置',
     filter_trail: '轨迹', map_wait: '等待游戏位置…', era_filter: '显示：{e}',
@@ -1520,7 +1520,7 @@ async function refresh() {
     const age = last ? Math.max(0, S.now - last) : null;
     if (age != null && age < 60) $('#dot').classList.add('on'); else $('#dot').classList.remove('on');
     $('#statusText').textContent = age == null
-      ? ((S.logins || 0) > 0 ? t('wait_map') : t('wait_game'))
+      ? ((S.game_connected || (S.logins || 0) > 0) ? t('wait_map') : t('wait_game'))
       : (age < 10 ? tf('online_sec', {n: age.toFixed(0)}) : tf('online_pos', {n: Math.round(age)}));
     if (route === 'home') {
       const hf = $('#homeFoot');

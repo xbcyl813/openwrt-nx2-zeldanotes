@@ -374,7 +374,8 @@ def find_application_config(req):
 # ---------------------------------------------------------------- nn.npln.messaging.v1.Messaging
 pushes = queue.Queue()
 streams = {"newest": 0}
-map_sync = {"last_info": 0.0, "last_start": 0.0, "session": None, "last_say": 0.0, "last_stage": None}
+map_sync = {"last_info": 0.0, "last_start": 0.0, "session": None, "last_say": 0.0, "last_stage": None,
+            "recv_active": 0, "last_recv": 0.0}
 
 
 def message_item(kind, values):
@@ -567,24 +568,29 @@ def _collectible_map_rows():
 def recv_message(req, context):
     streams["newest"] += 1
     me = streams["newest"]
-    yield f_bytes(3, f_bytes(1, f_int(1, 3600)))
-    while context.is_active() and streams["newest"] == me:
-        try:
-            item = pushes.get(timeout=1.0)
-        except queue.Empty:
-            item = None
-            now = time.time()
-            if now - map_sync["last_info"] > 15 and now - map_sync["last_start"] > 15:
-                map_sync["last_start"] = now
-                map_sync["session"] = str(uuid.uuid4())
-                say("app", "asking for map sync")
-                item = message_item("map_sync_start", {"porter_session_id": map_sync["session"]})
-        if item is None:
-            continue
-        if not context.is_active() or streams["newest"] != me:
-            pushes.put(item)
-            return
-        yield item
+    map_sync["recv_active"] += 1
+    map_sync["last_recv"] = time.time()
+    try:
+        yield f_bytes(3, f_bytes(1, f_int(1, 3600)))
+        while context.is_active() and streams["newest"] == me:
+            try:
+                item = pushes.get(timeout=1.0)
+            except queue.Empty:
+                item = None
+                now = time.time()
+                if now - map_sync["last_info"] > 15 and now - map_sync["last_start"] > 15:
+                    map_sync["last_start"] = now
+                    map_sync["session"] = str(uuid.uuid4())
+                    say("app", "asking for map sync")
+                    item = message_item("map_sync_start", {"porter_session_id": map_sync["session"]})
+            if item is None:
+                continue
+            if not context.is_active() or streams["newest"] != me:
+                pushes.put(item)
+                return
+            yield item
+    finally:
+        map_sync["recv_active"] = max(0, map_sync["recv_active"] - 1)
 
 
 # ---------------------------------------------------------------- nn.npln.ugcstore.v1.Ugcstore (Firestore-like)
@@ -824,6 +830,7 @@ def full_snapshot():
         return {
             "now": time.time(), "started": STATE["started"],
             "logins": STATE["logins"],
+            "game_connected": map_sync["recv_active"] > 0 or (map_sync["last_info"] > 0 and time.time() - map_sync["last_info"] < 60),
             "play_seconds": round(STATE.get("play_seconds", 0.0), 1), "sessions": STATE.get("sessions", 0),
             "counters": {"docs": len(docs), "uploads": len(UPLOADS_META),
                          "reports": len(REPORTS), "scores": len(SCORES), "trail": len(STATE["trail"])},
@@ -909,6 +916,8 @@ class Http(http.server.BaseHTTPRequestHandler):
             if path == "/api/state":
                 with LOCK:
                     st = {"started": STATE["started"], "map": STATE["map"], "logins": STATE["logins"],
+                          "game_connected": map_sync["recv_active"] > 0 or (map_sync["last_info"] > 0 and time.time() - map_sync["last_info"] < 60),
+                          "recv_active": map_sync["recv_active"],
                           "docs": len(docs), "uploads": len(UPLOADS_META), "reports": len(REPORTS),
                           "scores": len(SCORES), "now": time.time(),
                           "map_age_s": (time.time() - map_sync["last_info"]) if map_sync["last_info"] else None}
