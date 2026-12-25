@@ -59,7 +59,7 @@
 - SDK 目录使用 `actions/cache` 缓存，重复编译跳过下载与 feeds 更新；直接编译目标包目录（不触发 509 个内核模块与 toolchain 全编译），并预先编译 LuCI 宿主工具 `po2lmo`/`jsmin`
 - `packages` job：按矩阵编译 `24.10.5`（`.ipk`）与 `25.12.7`（`.apk`，已修补 OpenWrt 高危漏洞），产出三个独立安装包（`nx2-zeldanotes` 已内置地图图鉴与 UI 素材，另有 LuCI 管理页与单独的简体中文语言包）。**只编译插件安装包，不构建完整 OpenWrt 固件。**
 - `zn-nup-patcher` job：在 Windows runner 上在线编译 `ZnNupPatcher.exe` 单文件工具（不包含 .NET 运行库）
-- 编译产物在对应 Run 页面的 **Artifacts** 下载；发布 Release 或填写 `release_tag` 时 `release` job 会把安装包按平台各打成一个 zip（`nx2-zeldanotes-openwrt-24.10.5-ipk.zip`、`nx2-zeldanotes-openwrt-25.12.7-apk.zip`），连同 `ZnNupPatcher.exe` 一起发布到对应 GitHub Release，不再散放单个 ipk/apk
+- 编译产物在对应 Run 页面的 **Artifacts** 下载；发布 Release 或填写 `release_tag` 时 `release` job 会把安装包按平台各打成一个 zip（`openwrt-nx2-zeldanotes-24.10.5-ipk.zip`、`openwrt-nx2-zeldanotes-25.12.7-apk.zip`），连同 `ZnNupPatcher.exe` 一起发布到对应 GitHub Release，不再散放单个 ipk/apk
 - 已关闭自动 changelog；发布时在 **Releases → Describe this release** 简短说明本次版本内容与适用 OpenWrt 版本即可，重复上传产物不会覆盖已有说明
 
 本机无 OpenWrt SDK 时，直接使用上述在线编译即可。

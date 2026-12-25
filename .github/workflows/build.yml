@@ -124,16 +124,16 @@ jobs:
           if ! command -v zip >/dev/null 2>&1; then
             sudo apt-get update -qq && sudo apt-get install -y -qq zip
           fi
-          (cd dist/packages-ipk-24.10.5 && zip -q -r "$GITHUB_WORKSPACE/nx2-zeldanotes-openwrt-24.10.5-ipk.zip" .)
-          (cd dist/packages-apk-25.12.7 && zip -q -r "$GITHUB_WORKSPACE/nx2-zeldanotes-openwrt-25.12.7-apk.zip" .)
+          (cd dist/packages-ipk-24.10.5 && zip -q -r "$GITHUB_WORKSPACE/openwrt-nx2-zeldanotes-24.10.5-ipk.zip" .)
+          (cd dist/packages-apk-25.12.7 && zip -q -r "$GITHUB_WORKSPACE/openwrt-nx2-zeldanotes-25.12.7-apk.zip" .)
           cp dist/zn-nup-patcher-win-x64/ZnNupPatcher.exe "$GITHUB_WORKSPACE/ZnNupPatcher.exe"
           ls -lh ./*.zip ./ZnNupPatcher.exe
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
           files: |
-            nx2-zeldanotes-openwrt-24.10.5-ipk.zip
-            nx2-zeldanotes-openwrt-25.12.7-apk.zip
+            openwrt-nx2-zeldanotes-24.10.5-ipk.zip
+            openwrt-nx2-zeldanotes-25.12.7-apk.zip
             ZnNupPatcher.exe
           # 发布说明由维护者在 GitHub Release 页面手写，不自动堆砌 changelog
           generate_release_notes: false
