@@ -28,6 +28,8 @@ build: sync
 		python3 "$(REPO_DIR)/scripts/minimize-sdk-config.py" --sdk "$(SDK_ABS)" && \
 		mkdir -p staging_dir/target-*/stamp staging_dir/target-x86_64_musl/stamp && \
 		export TOPDIR="$(SDK_ABS)" OPENWRT_BUILD=1 GNU_HOST_NAME="$$(scripts/config.guess)" HOST_OS="$$(uname)" HOST_ARCH="$$(uname -m)" && \
+		export PATH="$(SDK_ABS)/staging_dir/host/bin:$(SDK_ABS)/staging_dir/hostpkg/bin:$$PATH" && \
+		make -r -C package/feeds/luci/luci-base host-compile && \
 		make -r -C package/nx2-zeldanotes compile && \
 		make -r -C package/nx2-zeldanotes-atlas compile && \
 		make -r -C package/luci-app-nx2-zeldanotes compile
