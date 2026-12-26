@@ -99,8 +99,8 @@ msgid "Disk WAL"
 msgstr "磁盘 WAL"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes."
-msgstr "写入改造后游戏 NUP 的端点域名（默认 porter.local）。必须与 NUP 改造工具填写一致；域名:端口总长不得超过 35 字节。"
+msgid "Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes. Leave empty to restore porter.local."
+msgstr "写入改造后游戏 NUP 的端点域名（默认 porter.local）。必须与 NUP 改造工具填写一致；域名:端口总长不得超过 35 字节。留空则恢复默认 porter.local。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Enable"
@@ -111,9 +111,6 @@ msgid "Endpoint DNS"
 msgstr "端点 DNS"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Estimated DB write: %s; suggested interval: %s minutes (database %s)"
-msgstr "预估数据库写盘量：%s；建议间隔：%s 分钟（当前数据库 %s）"
-
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Export database"
 msgstr "导出数据库"
@@ -223,8 +220,8 @@ msgid "Phone page"
 msgstr "手机页面"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services."
-msgstr "Switch 2 Porter 使用的 gRPC(h2c) 端口，也是 NUP 端点端口。推荐默认：6677；须与 NUP 改造工具一致且不可与其他服务冲突。"
+msgid "Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services. Leave empty to restore 6677."
+msgstr "Switch 2 Porter 使用的 gRPC(h2c) 端口，也是 NUP 端点端口。推荐默认：6677；须与 NUP 改造工具一致且不可与其他服务冲突。留空则恢复默认 6677。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Port for the phone page and local API. Recommended default: 6678; must differ from the gRPC port."
@@ -289,6 +286,10 @@ msgstr "状态"
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Stop"
 msgstr "停止"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Suggested interval %s minutes: %s-%s writes/day (%s - %s per day); database %s; current: %s"
+msgstr "建议间隔 %s 分钟：每日约 %s-%s 次（%s - %s）；当前数据库 %s；当前设置：%s"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Time"

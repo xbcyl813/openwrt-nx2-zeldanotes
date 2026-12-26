@@ -38,7 +38,9 @@ const E = (tag, attrs, ...children) => {
 		tag, attrs: attrs || {}, children: children.flat(Infinity),
 		appendChild(c) { this.children.push(c); return c; },
 		removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
-		get firstChild() { return this.children[0] || null; }
+		get firstChild() { return this.children[0] || null; },
+		querySelector(sel) { return (this.attrs && this.attrs[sel]) || null; },
+		addEventListener(type, fn) { (this.listeners || (this.listeners = {}))[type] = fn; }
 	};
 	return node;
 };
@@ -62,7 +64,24 @@ class Map {
 		const o = this.options[name];
 		return o ? [o, 'main'] : null;
 	}
-	render() { return Promise.resolve(E('div', { map: true })); }
+	render() {
+		const descNode = { textContent: String(this.options.db_flush_min.description) };
+		const inputNode = { value: sample.db_flush_min };
+		const listeners = {};
+		const optionRoot = {
+			querySelector(sel) {
+				return sel === '.cbi-value-description' ? descNode : (sel === 'input' ? inputNode : null);
+			},
+			addEventListener(type, fn) { listeners[type] = fn; }
+		};
+		const mapEl = {
+			querySelector(sel) {
+				return sel === '#cbi-nx2-zeldanotes-main-db_flush_min' ? optionRoot : null;
+			}
+		};
+		this.live = { descNode, inputNode, listeners };
+		return Promise.resolve(mapEl);
+	}
 }
 const form = { Map, NamedSection: function() {}, Flag: 1, Value: 2, ListValue: 3 };
 const view = { extend: (o) => o };
@@ -79,7 +98,9 @@ const sample = {
 const status = {
 	running: true, pid: '123', dns: { ok: true, answers: ['192.168.10.254'], hint: '' },
 	config: sample, db: { size_bytes: 4096 },
-	db_estimate: { db_bytes: 176128, flush_min: 5, daily_bytes: 50724864, rec_min: 5, rec_max: 5, on_flash: true, in_range: true }
+	db_estimate: { db_bytes: 176128, flush_min: 5, daily_bytes: 50724864,
+		rec_min: 5, rec_max: 8, rec_daily_min: 31703040, rec_daily_max: 50724864,
+		on_flash: true, in_range: true }
 };
 const logData = {
 	lines: ['Thu Dec 24 23:18:00 2026 daemon.info nx2-zeldanotes-server[7971]: [23:18:00] ready'],
@@ -103,10 +124,18 @@ function walk(node, cb) {
 (async () => {
 	await page.load();
 	const tree = await page.render([status, logData]);
+	const sections = tree.children || [];
+	let secWarnText = '';
+	walk(sections[0], (n) => { if (typeof n === 'string') secWarnText += n; });
+	if (secWarnText.indexOf('Security warning:') === -1)
+		throw new Error('security warning must be the first section on the page, got: ' + secWarnText);
+	const statusHeading = sections[1] && sections[1].children && sections[1].children[0];
+	if (!statusHeading || statusHeading.tag !== 'h3' ||
+	    (statusHeading.attrs !== 'Status' && statusHeading.children[0] !== 'Status'))
+		throw new Error('Status section must immediately follow the security warning');
 	const buttons = [];
-	let phoneLink = null, hasLogTable = false, hasPre = false, badges = [], estimateText = null;
+	let phoneLink = null, hasLogTable = false, hasPre = false, badges = [];
 	walk(tree, (n) => {
-		if (typeof n === 'string' && n.indexOf('Estimated DB write') === 0) estimateText = n;
 		if (n.tag === 'button' && typeof n.attrs.click === 'function') buttons.push(n);
 		if (n.tag === 'a' && n.attrs.href && n.attrs.href.indexOf(':6678/') > -1) phoneLink = n.attrs.href;
 		if (n.tag === 'table' && n.attrs && n.attrs.class === 'nz-log') hasLogTable = true;
@@ -119,8 +148,34 @@ function walk(node, cb) {
 		throw new Error('recent log should render as a structured table, not raw <pre>');
 	if (badges.length !== 2 || badges[0] !== 'nz-lvl nz-warn')
 		throw new Error('log entries should be newest-first with level badges: ' + badges);
-	if (!estimateText || estimateText.indexOf('48.4 MB') === -1 || estimateText.indexOf('5-5 minutes') === -1)
-		throw new Error('missing DB write estimate hint: ' + estimateText);
+	const estimateText = String(mapInstance.options.db_flush_min.description);
+	if (estimateText.indexOf('Suggested interval 5-8 minutes: 180-288 writes/day') === -1 ||
+	    estimateText.indexOf('30.2 MB - 48.4 MB per day') === -1 ||
+	    estimateText.indexOf('current: 48.4 MB per day') === -1)
+		throw new Error('missing DB write estimate range hint next to flush interval: ' + estimateText);
+
+	const live = mapInstance.live;
+	const liveEstimate = mapInstance.options.db_flush_min.live_estimate;
+	if (!live || !live.listeners['widget-update'] || !live.listeners['widget-change'] || typeof liveEstimate !== 'function')
+		throw new Error('flush interval description must refresh on widget-update and widget-change');
+	if (live.descNode.textContent !== estimateText)
+		throw new Error('initial description text mismatch: ' + live.descNode.textContent);
+	if (liveEstimate('1').indexOf('241.9 MB per day') === -1 ||
+	    liveEstimate('1').indexOf('outside the suggested range') === -1)
+		throw new Error('live estimate for 1 minute mismatch: ' + liveEstimate('1'));
+	if (liveEstimate('0').indexOf('manual only (no scheduled writes)') === -1 ||
+	    liveEstimate('0').indexOf('outside the suggested range') !== -1)
+		throw new Error('live estimate for manual mode mismatch: ' + liveEstimate('0'));
+	if (liveEstimate('abc').indexOf('Suggested interval') !== -1)
+		throw new Error('invalid flush interval should not show an estimate');
+	live.inputNode.value = '1';
+	live.listeners['widget-update']();
+	if (live.descNode.textContent.indexOf('241.9 MB per day') === -1)
+		throw new Error('widget-update did not refresh description: ' + live.descNode.textContent);
+	live.inputNode.value = '0';
+	live.listeners['widget-change']();
+	if (live.descNode.textContent.indexOf('manual only (no scheduled writes)') === -1)
+		throw new Error('widget-change did not refresh description: ' + live.descNode.textContent);
 
 	const optionKeys = Object.keys(mapInstance.options);
 	if (optionKeys.length !== 12)
@@ -141,12 +196,9 @@ function walk(node, cb) {
 	const outOfRangeStatus = Object.assign({}, status, {
 		db_estimate: Object.assign({}, status.db_estimate, { flush_min: 1440, in_range: false })
 	});
-	const warnTree = await page.render([outOfRangeStatus, { lines: [] }]);
-	let warnText = null;
-	walk(warnTree, (n) => {
-		if (typeof n === 'string' && n.indexOf('Estimated DB write') === 0) warnText = n;
-	});
-	if (!warnText || warnText.indexOf('outside the suggested range') === -1)
+	await page.render([outOfRangeStatus, { lines: [] }]);
+	const warnText = String(mapInstance.options.db_flush_min.description);
+	if (warnText.indexOf('outside the suggested range') === -1)
 		throw new Error('expected out-of-range hint, got ' + warnText);
 
 	const fallbackStatus = {
@@ -186,5 +238,13 @@ function walk(node, cb) {
 		if (JSON.stringify(calls[i].params) !== JSON.stringify(p))
 			throw new Error('call ' + i + ' params mismatch: ' + JSON.stringify(calls[i].params) + ' != ' + JSON.stringify(p));
 	}
-	console.log('PASS: all ' + want.length + ' LuCI RPC payloads, 9 field descriptions/defaults and structured log table verified');
+	sample.nup_domain = '';
+	sample.grpc_port = '';
+	sample.http_port = '';
+	await mapInstance.save();
+	const blank = calls[calls.length - 1];
+	if (blank.method !== 'set' || blank.params.values.nup_domain !== 'porter.local' ||
+	    blank.params.values.grpc_port !== '6677' || blank.params.values.http_port !== '6678')
+		throw new Error('blank NUP domain/port must fall back to defaults: ' + JSON.stringify(blank.params.values));
+	console.log('PASS: all ' + want.length + ' LuCI RPC payloads, 9 field descriptions/defaults, blank-to-default and structured log table verified');
 })().catch((e) => { console.error(e); process.exit(1); });

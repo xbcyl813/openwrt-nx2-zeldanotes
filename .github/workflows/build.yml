@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '安装包版本号（例如 0.1.0，留空则使用 Makefile 默认值）'
+        description: '安装包版本号（例如 0.1.1，留空则使用 Makefile 默认值）'
         required: false
         type: string
       release_tag:
-        description: '可选：填入已有 Release 标签名（如 v0.1.0），填了会把产物上传到该 Release'
+        description: '可选：填入已有 Release 标签名（如 v0.1.1），填了会把产物上传到该 Release'
         required: false
         type: string
 

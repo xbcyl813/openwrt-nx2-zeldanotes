@@ -337,7 +337,17 @@ def main():
             continue
         raise AssertionError("expected rejection for %r" % (bad,))
     assert "zn.local" in rpcd.hint("spoof_domain", {"nup_domain": "zn.local"})
-    print("PASS 12: custom NUP endpoint domain, 35-byte limit and DB cache settings")
+    # Blank NUP domain / ports restore the built-in defaults instead of failing.
+    blank = rpcd.validate_updates({"nup_domain": "  ", "grpc_port": "", "http_port": ""})
+    assert blank["nup_domain"] == "porter.local" and blank["grpc_port"] == 6677 and blank["http_port"] == 6678, blank
+    for bad in ({"grpc_port": "abc"}, {"http_port": "abc"}, {"db_flush_min": ""}):
+        try:
+            rpcd.validate_updates(bad)
+        except ValueError as e:
+            assert "must be an integer" in str(e), e
+            continue
+        raise AssertionError("expected friendly integer error for %r" % (bad,))
+    print("PASS 12: custom NUP endpoint domain, 35-byte limit, blank-to-default and DB cache settings")
 
     # export_db must flush the RAM snapshot before copying the backup.
     flush_calls = []
@@ -364,11 +374,16 @@ def main():
     assert est["db_bytes"] == 176128 and est["flush_min"] == 5
     assert est["daily_bytes"] == int(176128 * 1440 / 5) and est["on_flash"] is True
     assert est["rec_min"] == 5 and est["rec_max"] == 8 and est["in_range"] is True, est
+    assert est["rec_daily_min"] == int(176128 * 1440 / 8), est
+    assert est["rec_daily_max"] == int(176128 * 1440 / 5), est
     manual = rpcd.db_write_estimate(dict(base, db_flush_min=0), {"memory_bytes": 176128})
     assert manual["daily_bytes"] == 0 and manual["in_range"] is True, manual
+    assert manual["rec_daily_min"] == est["rec_daily_min"] and manual["rec_daily_max"] == est["rec_daily_max"], manual
     big = rpcd.db_write_estimate(dict(base, data_dir="/mnt/usb/nx2-zeldanotes"),
                                  {"memory_bytes": 20 * 1024 * 1024})
     assert big["on_flash"] is False and big["rec_min"] == 30 and big["rec_max"] == 48, big
+    assert big["rec_daily_min"] == int(20 * 1024 * 1024 * 1440 / 48), big
+    assert big["rec_daily_max"] == int(20 * 1024 * 1024 * 1440 / 30), big
     mid = rpcd.db_write_estimate(dict(base, db_flush_min=12), {"memory_bytes": 5 * 1024 * 1024})
     assert mid["rec_min"] == 10 and mid["rec_max"] == 16 and mid["in_range"] is True, mid
     huge = rpcd.db_write_estimate(dict(base, db_flush_min=100), {"memory_bytes": 80 * 1024 * 1024})

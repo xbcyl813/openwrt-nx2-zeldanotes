@@ -47,8 +47,6 @@ return view.extend({
 			E('p', {}, _('Security warning: Do not expose this OpenWrt router to the public internet for Zelda Notes unless the firmware is patched against the critical pre-login uhttpd/ubus root vulnerability (GHSA-788h-w5m4-j5xv / CVE-2026-53921, CVSS 9.8). Fixed in OpenWrt 25.12.7+ (or uhttpd >= 2026.11.05~93b05e0b); OpenWrt 24.10 and older have no fix, and changing the admin password does not mitigate it.')),
 			E('p', {}, _('Zelda Notes only needs LAN access from the Switch 2 and phone. Keep LuCI/SSH and ports %s/%s off the WAN; use a VPN for remote access instead.').format(grpcPort, status.config.http_port))
 		]);
-		body.appendChild(wanWarn);
-
 		var info = E('div', { 'class': 'cbi-section' }, [
 			E('h3', _('Status')),
 			E('div', {}, [
@@ -87,20 +85,6 @@ return view.extend({
 					(status.db.mode === 'memory' && status.db.dirty ? ' · ' + _('unsaved changes') : ''))
 			])
 		]);
-
-		var est = status.db_estimate;
-		if (est) {
-			var daily = est.flush_min === 0
-				? _('manual only (no scheduled writes)')
-				: _('%s per day').format(fmtBytes(est.daily_bytes));
-			var estTip = _('Estimated DB write: %s; suggested interval: %s minutes (database %s)').format(
-				daily, est.rec_min + '-' + est.rec_max, fmtBytes(est.db_bytes));
-			if (est.flush_min > 0 && !est.in_range)
-				estTip += ' · ' + _('Current interval is outside the suggested range');
-			if (est.on_flash && est.db_bytes >= 50 * 1024 * 1024)
-				estTip += ' · ' + _('Consider moving data_dir to USB storage');
-			info.appendChild(E('div', { 'style': 'font-size:12px;opacity:.8;margin-top:4px' }, estTip));
-		}
 
 		if (nb && !nb.ok) {
 			var hits = (nb.reachable || []).map(function(h) {
@@ -182,12 +166,14 @@ return view.extend({
 
 		f = s.option(form.Value, 'nup_domain', _('NUP endpoint domain'));
 		f.default = 'porter.local';
-		f.description = _('Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes.');
+		f.placeholder = 'porter.local';
+		f.description = _('Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes. Leave empty to restore porter.local.');
 
 		f = s.option(form.Value, 'grpc_port', _('NUP endpoint port (gRPC h2c)'));
 		f.datatype = 'port';
 		f.default = '6677';
-		f.description = _('Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services.');
+		f.placeholder = '6677';
+		f.description = _('Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services. Leave empty to restore 6677.');
 
 		f = s.option(form.Value, 'http_port', _('HTTP / phone page port'));
 		f.datatype = 'port';
@@ -202,6 +188,43 @@ return view.extend({
 		f.default = '1';
 		f.description = _('Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_min minutes of data may be lost on sudden power loss.');
 
+		var est = status.db_estimate;
+		var flushBaseDesc = _('How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 1-1440 minutes). Also flushed on clean shutdown or via "Save database now".');
+		function ceil160(n) {
+			return Math.floor((n * 16 + 9) / 10);
+		}
+		function formatFlushDesc(val) {
+			if (!est) return flushBaseDesc;
+			var v = String(val == null ? '' : val).trim();
+			if (!/^\d+$/.test(v)) return flushBaseDesc;
+			var flushMin = Number(v);
+			var size = est.db_bytes || 0;
+			var daily = (flushMin > 0 && size > 0) ? Math.floor(size * 1440 / flushMin) : 0;
+			// Mirror rpcd db_write_estimate() so the live hint matches post-save output.
+			var rec = size < 1024 * 1024 ? 5 : (size < 10 * 1024 * 1024 ? 10 : (size < 50 * 1024 * 1024 ? 30 : 120));
+			if (est.on_flash) rec = Math.max(rec, 5);
+			if (daily > 2 * 1024 * 1024 * 1024 && flushMin > 0)
+				rec = Math.max(rec, ceil160(flushMin));
+			rec = Math.min(rec, 1440);
+			var recMin = rec;
+			var recMax = Math.min(1440, Math.max(rec + 1, ceil160(rec)));
+			var recDailyMin = size > 0 ? Math.floor(size * 1440 / recMax) : 0;
+			var recDailyMax = size > 0 ? Math.floor(size * 1440 / recMin) : 0;
+			var dailyText = flushMin === 0
+				? _('manual only (no scheduled writes)')
+				: _('%s per day').format(fmtBytes(daily));
+			var flushHint = ' ' + _('Suggested interval %s minutes: %s-%s writes/day (%s - %s per day); database %s; current: %s').format(
+				recMin + '-' + recMax,
+				Math.round(1440 / recMax), Math.round(1440 / recMin),
+				fmtBytes(recDailyMin), fmtBytes(recDailyMax),
+				fmtBytes(size), dailyText);
+			if (flushMin > 0 && !(recMin <= flushMin && flushMin <= recMax))
+				flushHint += ' · ' + _('Current interval is outside the suggested range');
+			if (est.on_flash && size >= 50 * 1024 * 1024)
+				flushHint += ' · ' + _('Consider moving data_dir to USB storage');
+			return flushBaseDesc + flushHint;
+		}
+
 		f = s.option(form.Value, 'db_flush_min', _('Persist interval (minutes)'));
 		f.datatype = 'range(0,1440)';
 		f.default = '5';
@@ -211,7 +234,8 @@ return view.extend({
 				return _('Must be 0 (manual only) or 1-1440 minutes');
 			return true;
 		};
-		f.description = _('How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 1-1440 minutes). Also flushed on clean shutdown or via "Save database now".');
+		f.description = formatFlushDesc(est ? est.flush_min : '5');
+		f.live_estimate = formatFlushDesc;
 
 		f = s.option(form.Value, 'max_msg_mb', _('Max gRPC message (MB)'));
 		f.datatype = 'range(1,64)';
@@ -238,6 +262,13 @@ return view.extend({
 				if (opt && opt.length)
 					vals[keys[i]] = String(opt[0].formvalue('main'));
 			}
+			// Blank NUP domain / ports restore the built-in defaults.
+			if (!vals.nup_domain || !vals.nup_domain.trim())
+				vals.nup_domain = 'porter.local';
+			if (!vals.grpc_port || !vals.grpc_port.trim())
+				vals.grpc_port = '6677';
+			if (!vals.http_port || !vals.http_port.trim())
+				vals.http_port = '6678';
 			return callSet(vals, 1).then(function(r) {
 				if (!r.ok) {
 					ui.addNotification(null, E('p', {}, r.error), 'error');
@@ -304,7 +335,21 @@ return view.extend({
 		renderLog(logs);
 
 		return m.render().then(function(mapEl) {
-			return E('div', {}, [ info, body, btns, mapEl, logBox ]);
+			var pageEl = E('div', {}, [ E('div', { 'class': 'cbi-section' }, [ wanWarn ]), info, body, btns, mapEl, logBox ]);
+			if (est && mapEl && typeof mapEl.querySelector === 'function') {
+				var optEl = mapEl.querySelector('#cbi-nx2-zeldanotes-main-db_flush_min');
+				if (optEl) {
+					var descEl = optEl.querySelector('.cbi-value-description');
+					var inputEl = optEl.querySelector('input');
+					var refresh = function() {
+						if (descEl && inputEl)
+							descEl.textContent = formatFlushDesc(inputEl.value);
+					};
+					optEl.addEventListener('widget-update', refresh);
+					optEl.addEventListener('widget-change', refresh);
+				}
+			}
+			return pageEl;
 		});
 	}
 });

@@ -1,4 +1,4 @@
-VERSION:=0.1.0
+VERSION:=0.1.1
 SDK_DIR?=~/openwrt-sdk
 REPO_DIR:=$(CURDIR)
 SDK_ABS:=$(abspath $(SDK_DIR))

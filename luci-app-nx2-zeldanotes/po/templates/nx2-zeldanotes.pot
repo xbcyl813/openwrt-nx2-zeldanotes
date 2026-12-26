@@ -95,7 +95,7 @@ msgid "Disk WAL"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes."
+msgid "Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes. Leave empty to restore porter.local."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -107,9 +107,6 @@ msgid "Endpoint DNS"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Estimated DB write: %s; suggested interval: %s minutes (database %s)"
-msgstr ""
-
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Export database"
 msgstr ""
@@ -219,7 +216,7 @@ msgid "Phone page"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services."
+msgid "Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services. Leave empty to restore 6677."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -284,6 +281,10 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Stop"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Suggested interval %s minutes: %s-%s writes/day (%s - %s per day); database %s; current: %s"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
