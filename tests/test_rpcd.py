@@ -357,6 +357,21 @@ def main():
         rpcd._flush_db = real_flush
         rpcd.pid = lambda: ""
     print("PASS 13: export_db flushes RAM snapshot first; flush_db action available")
+
+    # Read-only write estimate & suggested interval (never mutates config).
+    base = {"data_dir": "/etc/nx2-zeldanotes", "db_cache_memory": 1, "db_flush_min": 5}
+    est = rpcd.db_write_estimate(base, {"memory_bytes": 176128})
+    assert est["db_bytes"] == 176128 and est["flush_min"] == 5
+    assert est["daily_bytes"] == int(176128 * 1440 / 5) and est["on_flash"] is True
+    assert est["rec_min"] == 5 and est["rec_max"] == 5 and est["in_range"] is True, est
+    manual = rpcd.db_write_estimate(dict(base, db_flush_min=0), {"memory_bytes": 176128})
+    assert manual["daily_bytes"] == 0 and manual["in_range"] is True, manual
+    big = rpcd.db_write_estimate(dict(base, data_dir="/mnt/usb/nx2-zeldanotes"),
+                                 {"memory_bytes": 20 * 1024 * 1024})
+    assert big["on_flash"] is False and big["rec_min"] == 15 and big["rec_max"] == 60, big
+    slow = rpcd.db_write_estimate(dict(base, db_flush_min=1440), {"memory_bytes": 176128})
+    assert slow["in_range"] is False, slow
+    print("PASS 14: read-only DB write estimate and suggested interval")
     print("ALL PASS")
 
 

@@ -18,6 +18,12 @@ return view.extend({
 
 	render: function(data) {
 		var status = data[0], logs = data[1] || {};
+		function fmtBytes(n) {
+			if (n < 1024) return n + ' B';
+			if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+			if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+			return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+		}
 		var m, s, f;
 		var body = E('div', { 'class': 'cbi-section' });
 		var listen = status.config.listen_addr || '';
@@ -81,6 +87,20 @@ return view.extend({
 					(status.db.mode === 'memory' && status.db.dirty ? ' · ' + _('unsaved changes') : ''))
 			])
 		]);
+
+		var est = status.db_estimate;
+		if (est) {
+			var daily = est.flush_min === 0
+				? _('manual only (no scheduled writes)')
+				: _('%s per day').format(fmtBytes(est.daily_bytes));
+			var estTip = _('Estimated DB write: %s; suggested interval: %s minutes (database %s)').format(
+				daily, est.rec_min + '-' + est.rec_max, fmtBytes(est.db_bytes));
+			if (est.flush_min > 0 && !est.in_range)
+				estTip += ' · ' + _('Current interval is outside the suggested range');
+			if (est.on_flash && est.db_bytes >= 50 * 1024 * 1024)
+				estTip += ' · ' + _('Consider moving data_dir to USB storage');
+			info.appendChild(E('div', { 'style': 'font-size:12px;opacity:.8;margin-top:4px' }, estTip));
+		}
 
 		if (nb && !nb.ok) {
 			var hits = (nb.reachable || []).map(function(h) {

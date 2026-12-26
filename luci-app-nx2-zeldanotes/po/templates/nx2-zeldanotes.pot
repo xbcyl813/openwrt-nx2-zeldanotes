@@ -15,6 +15,10 @@ msgid "%s is already in switch2-block spoof_domain; no changes needed."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "%s per day"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "%s resolves to 127.0.0.1 (console loopback); move it from block_domain to spoof_domain in luci-app-switch2-block."
 msgstr ""
 
@@ -59,6 +63,14 @@ msgid "Configure switch2-block DNS"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Consider moving data_dir to USB storage"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Current interval is outside the suggested range"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Data directory"
 msgstr ""
 
@@ -92,6 +104,10 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Endpoint DNS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Estimated DB write: %s; suggested interval: %s minutes (database %s)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -324,6 +340,10 @@ msgstr ""
 
 #: root/usr/libexec/rpcd/nx2-zeldanotes
 msgid "luci-app-switch2-block is not installed on this router."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "manual only (no scheduled writes)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js

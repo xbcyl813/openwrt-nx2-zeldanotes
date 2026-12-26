@@ -78,7 +78,8 @@ const sample = {
 };
 const status = {
 	running: true, pid: '123', dns: { ok: true, answers: ['192.168.10.254'], hint: '' },
-	config: sample, db: { size_bytes: 4096 }
+	config: sample, db: { size_bytes: 4096 },
+	db_estimate: { db_bytes: 176128, flush_min: 5, daily_bytes: 50724864, rec_min: 5, rec_max: 5, on_flash: true, in_range: true }
 };
 const logData = {
 	lines: ['Thu Dec 24 23:18:00 2026 daemon.info nx2-zeldanotes-server[7971]: [23:18:00] ready'],
@@ -92,7 +93,8 @@ const fn = new Function('rpc', 'view', 'form', 'ui', 'E', '_', 'location', 'conf
 const page = fn(rpc, view, form, ui, E, _, location, confirm);
 
 function walk(node, cb) {
-	if (!node || typeof node !== 'object') return;
+	if (!node) return;
+	if (typeof node !== 'object') { cb(node); return; }
 	if (Array.isArray(node)) { node.forEach((n) => walk(n, cb)); return; }
 	cb(node);
 	if (node.children) walk(node.children, cb);
@@ -102,8 +104,9 @@ function walk(node, cb) {
 	await page.load();
 	const tree = await page.render([status, logData]);
 	const buttons = [];
-	let phoneLink = null, hasLogTable = false, hasPre = false, badges = [];
+	let phoneLink = null, hasLogTable = false, hasPre = false, badges = [], estimateText = null;
 	walk(tree, (n) => {
+		if (typeof n === 'string' && n.indexOf('Estimated DB write') === 0) estimateText = n;
 		if (n.tag === 'button' && typeof n.attrs.click === 'function') buttons.push(n);
 		if (n.tag === 'a' && n.attrs.href && n.attrs.href.indexOf(':6678/') > -1) phoneLink = n.attrs.href;
 		if (n.tag === 'table' && n.attrs && n.attrs.class === 'nz-log') hasLogTable = true;
@@ -116,6 +119,8 @@ function walk(node, cb) {
 		throw new Error('recent log should render as a structured table, not raw <pre>');
 	if (badges.length !== 2 || badges[0] !== 'nz-lvl nz-warn')
 		throw new Error('log entries should be newest-first with level badges: ' + badges);
+	if (!estimateText || estimateText.indexOf('48.4 MB') === -1 || estimateText.indexOf('5-5 minutes') === -1)
+		throw new Error('missing DB write estimate hint: ' + estimateText);
 
 	const optionKeys = Object.keys(mapInstance.options);
 	if (optionKeys.length !== 12)
@@ -132,6 +137,17 @@ function walk(node, cb) {
 	for (const v of ['-1', '1441', 'abc', ''])
 		if (flushOpt.validate(flushOpt, v) === true)
 			throw new Error('db_flush_min should reject ' + v);
+
+	const outOfRangeStatus = Object.assign({}, status, {
+		db_estimate: Object.assign({}, status.db_estimate, { flush_min: 1440, in_range: false })
+	});
+	const warnTree = await page.render([outOfRangeStatus, { lines: [] }]);
+	let warnText = null;
+	walk(warnTree, (n) => {
+		if (typeof n === 'string' && n.indexOf('Estimated DB write') === 0) warnText = n;
+	});
+	if (!warnText || warnText.indexOf('outside the suggested range') === -1)
+		throw new Error('expected out-of-range hint, got ' + warnText);
 
 	const fallbackStatus = {
 		running: true, pid: '123', dns: { ok: true, answers: [], hint: '' },

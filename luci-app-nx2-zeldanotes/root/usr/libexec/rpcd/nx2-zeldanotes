@@ -372,8 +372,47 @@ def _decorate_block(verdict):
     return v
 
 
+def db_write_estimate(cfg, db=None):
+    """Read-only estimate of daily snapshot writes and a suggested flush interval (minutes)."""
+    db = db or {}
+    size = db.get("memory_bytes") if int(cfg.get("db_cache_memory", 1)) else None
+    if not size:
+        size = db.get("size_bytes") or 0
+    if not size:
+        try:
+            size = os.path.getsize(os.path.join(cfg["data_dir"], "zeldanotes.db"))
+        except OSError:
+            size = 0
+    flush_min = int(cfg.get("db_flush_min", 5))
+    daily = int(size * 1440 / flush_min) if flush_min > 0 and size > 0 else 0
+    on_flash = not str(cfg.get("data_dir", "")).startswith(("/mnt", "/usb", "/media"))
+    if size < 1024 * 1024:
+        rec_min, rec_max = 1, 5
+    elif size < 10 * 1024 * 1024:
+        rec_min, rec_max = 5, 15
+    elif size < 50 * 1024 * 1024:
+        rec_min, rec_max = 15, 60
+    else:
+        rec_min, rec_max = 60, 1440
+    if on_flash:
+        rec_min = max(rec_min, 5)
+    if daily > 2 * 1024 ** 3 and flush_min > 0:
+        rec_min = max(rec_min, flush_min + 1)
+    rec_min = min(rec_min, 1440)
+    return {
+        "db_bytes": int(size),
+        "flush_min": flush_min,
+        "daily_bytes": daily,
+        "rec_min": rec_min,
+        "rec_max": rec_max,
+        "on_flash": bool(on_flash),
+        "in_range": flush_min == 0 or (rec_min <= flush_min <= rec_max),
+    }
+
+
 def get(args=None):
     cfg = uci_config.load(CONF)
+    d = db_info(cfg)
     return {
         "config": cfg,
         "running": bool(pid()),
@@ -381,7 +420,8 @@ def get(args=None):
         "lan_ip": run(["uci", "-q", "get", "network.lan.ipaddr"]).strip(),
         "dns": dns_check(cfg),
         "nintendo_block": _decorate_block(nintendo_block_check.read_cache()),
-        "db": db_info(cfg),
+        "db": d,
+        "db_estimate": db_write_estimate(cfg, d),
         "log": read_log(40),
     }
 

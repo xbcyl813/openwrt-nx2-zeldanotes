@@ -19,6 +19,10 @@ msgid "%s is already in switch2-block spoof_domain; no changes needed."
 msgstr "%s 已在 switch2-block 的 spoof_domain 中，无需修改。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "%s per day"
+msgstr "每日约 %s"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "%s resolves to 127.0.0.1 (console loopback); move it from block_domain to spoof_domain in luci-app-switch2-block."
 msgstr "%s 被解析到 127.0.0.1（主机自身回环地址）；请在 luci-app-switch2-block 中将其从 block_domain 移至 spoof_domain。"
 
@@ -63,6 +67,14 @@ msgid "Configure switch2-block DNS"
 msgstr "一键配置 switch2-block DNS"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Consider moving data_dir to USB storage"
+msgstr "建议将 data_dir 移至 USB 存储"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Current interval is outside the suggested range"
+msgstr "当前间隔不在建议范围内"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Data directory"
 msgstr "数据目录"
 
@@ -97,6 +109,10 @@ msgstr "启用"
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Endpoint DNS"
 msgstr "端点 DNS"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Estimated DB write: %s; suggested interval: %s minutes (database %s)"
+msgstr "预估数据库写盘量：%s；建议间隔：%s 分钟（当前数据库 %s）"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Export database"
@@ -329,6 +345,10 @@ msgstr "未启用 luci-app-switch2-block。请勾选下方「自动 DNS 映射�
 #: root/usr/libexec/rpcd/nx2-zeldanotes
 msgid "luci-app-switch2-block is not installed on this router."
 msgstr "本路由器未安装 luci-app-switch2-block。"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "manual only (no scheduled writes)"
+msgstr "仅手动保存（无定时写盘）"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "running (PID %s)"
