@@ -363,16 +363,16 @@ def main():
     est = rpcd.db_write_estimate(base, {"memory_bytes": 176128})
     assert est["db_bytes"] == 176128 and est["flush_min"] == 5
     assert est["daily_bytes"] == int(176128 * 1440 / 5) and est["on_flash"] is True
-    assert est["rec_min"] == 5 and est["rec_max"] == 6 and est["in_range"] is True, est
+    assert est["rec_min"] == 5 and est["rec_max"] == 8 and est["in_range"] is True, est
     manual = rpcd.db_write_estimate(dict(base, db_flush_min=0), {"memory_bytes": 176128})
     assert manual["daily_bytes"] == 0 and manual["in_range"] is True, manual
     big = rpcd.db_write_estimate(dict(base, data_dir="/mnt/usb/nx2-zeldanotes"),
                                  {"memory_bytes": 20 * 1024 * 1024})
-    assert big["on_flash"] is False and big["rec_min"] == 30 and big["rec_max"] == 36, big
+    assert big["on_flash"] is False and big["rec_min"] == 30 and big["rec_max"] == 48, big
     mid = rpcd.db_write_estimate(dict(base, db_flush_min=12), {"memory_bytes": 5 * 1024 * 1024})
-    assert mid["rec_min"] == 10 and mid["rec_max"] == 12 and mid["in_range"] is True, mid
+    assert mid["rec_min"] == 10 and mid["rec_max"] == 16 and mid["in_range"] is True, mid
     huge = rpcd.db_write_estimate(dict(base, db_flush_min=100), {"memory_bytes": 80 * 1024 * 1024})
-    assert huge["rec_min"] == 120 and huge["rec_max"] == 144, huge
+    assert huge["rec_min"] == 120 and huge["rec_max"] == 192, huge
     slow = rpcd.db_write_estimate(dict(base, db_flush_min=1440), {"memory_bytes": 176128})
     assert slow["in_range"] is False, slow
     print("PASS 14: read-only DB write estimate and suggested interval")

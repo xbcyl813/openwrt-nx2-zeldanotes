@@ -397,11 +397,11 @@ def db_write_estimate(cfg, db=None):
     if on_flash:
         rec = max(rec, 5)
     if daily > 2 * 1024 ** 3 and flush_min > 0:
-        rec = max(rec, (flush_min * 6 + 4) // 5)
+        rec = max(rec, (flush_min * 16 + 9) // 10)
     rec = min(rec, 1440)
-    # Suggested range: recommended value as lower bound, upper bound +20%.
+    # Suggested range: recommended value as lower bound, upper bound +60%.
     rec_min = rec
-    rec_max = min(1440, max(rec + 1, (rec * 6 + 4) // 5))
+    rec_max = min(1440, max(rec + 1, (rec * 16 + 9) // 10))
     return {
         "db_bytes": int(size),
         "flush_min": flush_min,
