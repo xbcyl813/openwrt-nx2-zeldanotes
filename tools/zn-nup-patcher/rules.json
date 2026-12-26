@@ -8,7 +8,7 @@
       "segment": "ro",
       "find": "%s.%s%s.t.npln.srv.nintendo.net:443",
       "replace": "{host}",
-      "already": "porter.local:6677",
+      "already": "{host}",
       "required": true
     },
     {

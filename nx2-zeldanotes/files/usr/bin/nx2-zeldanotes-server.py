@@ -28,6 +28,7 @@ import http.server
 import json
 import os
 import queue
+import signal
 import socket
 import sqlite3
 import struct
@@ -38,7 +39,7 @@ import traceback
 import uuid
 from collections import deque
 from concurrent import futures
-from urllib.parse import unquote, urlparse, parse_qs
+from urllib.parse import unquote, urlparse, parse_qs, quote
 
 # On OpenWrt there is no grpcio in the official feed; fall back to the bundled
 # stdlib-only h2c implementation.  On a PC with grpcio installed, use grpcio.
@@ -89,11 +90,21 @@ def jval(v):
 
 
 # ---------------------------------------------------------------- SQLite persistence
-# All persistent state lives in data/zeldanotes.db (WAL).  Small JSON documents keep
-# their old names as keys in `kv`; events / trail / stages / flag bit snapshots and
-# bit-level flag changes have their own tables.  Old *.json / events.jsonl files are
-# imported once by db_bootstrap() so upgrades lose nothing.
+# Persistent state lives in data/zeldanotes.db.  With DB_CACHE_MEMORY=1 (default)
+# the active database is :memory: (journal_mode=MEMORY, synchronous=OFF): every
+# game event stays in RAM and a consistent snapshot is written atomically to
+# data/zeldanotes.db every DB_FLUSH_SEC seconds, on clean shutdown, or on demand
+# via POST /api/flush.  At most DB_FLUSH_SEC seconds of data can be lost on a
+# sudden power cut; uploaded photos / reports are still written directly to disk.
+# With DB_CACHE_MEMORY=0 the legacy on-disk WAL mode is used instead.
+# Small JSON documents keep their old names as keys in `kv`; events / trail /
+# stages / flag bit snapshots and bit-level flag changes have their own tables.
+# Old *.json / events.jsonl files are imported once by db_bootstrap().
 DB = None
+DB_CACHE_MEMORY = True
+DB_FLUSH_SEC = 300
+DB_DIRTY = False
+DB_LAST_FLUSH = 0.0
 DB_SCHEMA = """
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, kind TEXT NOT NULL, text TEXT);
@@ -108,18 +119,107 @@ CREATE INDEX IF NOT EXISTS idx_flag_changes_ts ON flag_changes(ts);
 """
 
 
+def disk_db_path():
+    return os.path.join(DATA_DIR, "zeldanotes.db")
+
+
 def db():
-    global DB
+    global DB, DB_DIRTY, DB_LAST_FLUSH
     with LOCK:
         if DB is None:
             os.makedirs(DATA_DIR, exist_ok=True)
-            DB = sqlite3.connect(os.path.join(DATA_DIR, "zeldanotes.db"), check_same_thread=False, timeout=15)
-            DB.row_factory = sqlite3.Row
-            DB.execute("PRAGMA journal_mode=WAL")
-            DB.execute("PRAGMA synchronous=NORMAL")
-            DB.executescript(DB_SCHEMA)
-            DB.commit()
+            disk = disk_db_path()
+            if DB_CACHE_MEMORY:
+                DB = sqlite3.connect(":memory:", check_same_thread=False, timeout=15)
+                DB.row_factory = sqlite3.Row
+                DB.execute("PRAGMA journal_mode=MEMORY")
+                DB.execute("PRAGMA synchronous=OFF")
+                if os.path.isfile(disk):
+                    try:
+                        src = sqlite3.connect("file:%s?mode=ro" % quote(disk), uri=True)
+                        try:
+                            src.backup(DB)
+                        finally:
+                            src.close()
+                    except Exception as exc:
+                        print("WARNING: could not load persisted database %s: %s" % (disk, exc), flush=True)
+                DB.executescript(DB_SCHEMA)
+                DB.commit()
+            else:
+                DB = sqlite3.connect(disk, check_same_thread=False, timeout=15)
+                DB.row_factory = sqlite3.Row
+                DB.execute("PRAGMA journal_mode=WAL")
+                DB.execute("PRAGMA synchronous=NORMAL")
+                DB.executescript(DB_SCHEMA)
+                DB.commit()
+            DB_DIRTY = False
+            DB_LAST_FLUSH = time.time()
         return DB
+
+
+def db_commit(c=None):
+    """Commit a write transaction and mark the RAM snapshot dirty."""
+    global DB_DIRTY
+    with LOCK:
+        (c or DB).commit()
+        if DB_CACHE_MEMORY:
+            DB_DIRTY = True
+
+
+def db_flush(force=False):
+    """Atomically persist the in-memory SQLite database to data/zeldanotes.db."""
+    global DB_DIRTY, DB_LAST_FLUSH
+    if not DB_CACHE_MEMORY:
+        return False
+    with LOCK:
+        if DB is None or (not DB_DIRTY and not force):
+            return False
+        os.makedirs(DATA_DIR, exist_ok=True)
+        final = disk_db_path()
+        tmp = final + ".flush.tmp"
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        dst = sqlite3.connect(tmp)
+        try:
+            dst.execute("PRAGMA journal_mode=DELETE")
+            dst.execute("PRAGMA synchronous=FULL")
+            DB.backup(dst)
+            dst.commit()
+        finally:
+            dst.close()
+        # Legacy WAL/SHM sidecars must not shadow the freshly replaced snapshot.
+        for suffix in ("-wal", "-shm"):
+            p = final + suffix
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        os.replace(tmp, final)
+        DB_DIRTY = False
+        DB_LAST_FLUSH = time.time()
+        return True
+
+
+def db_info():
+    with LOCK:
+        c = db()
+        counts = {}
+        for t in ("kv", "events", "trail", "stages", "flags_snapshots", "flag_changes", "collectible_map"):
+            counts[t] = c.execute("SELECT COUNT(*) FROM " + t).fetchone()[0]
+        info = {"path": disk_db_path(), "counts": counts,
+                "mode": "memory" if DB_CACHE_MEMORY else "disk_wal",
+                "dirty": DB_DIRTY, "flush_sec": DB_FLUSH_SEC, "last_flush": DB_LAST_FLUSH}
+        try:
+            info["size_bytes"] = os.path.getsize(info["path"])
+        except OSError:
+            info["size_bytes"] = 0
+        try:
+            info["memory_bytes"] = c.execute("PRAGMA page_count").fetchone()[0] * \
+                c.execute("PRAGMA page_size").fetchone()[0]
+        except Exception:
+            info["memory_bytes"] = 0
+        return info
 
 
 def kv_set(key, obj):
@@ -127,7 +227,7 @@ def kv_set(key, obj):
         c = db()
         c.execute("INSERT INTO kv(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
                   (key, json.dumps(obj, ensure_ascii=False, default=str), time.time()))
-        c.commit()
+        db_commit(c)
 
 
 def kv_get(key, default=None):
@@ -187,7 +287,7 @@ def db_bootstrap():
                             pass
                 if rows:
                     c.executemany("INSERT INTO events(ts,kind,text) VALUES(?,?,?)", rows)
-                    c.commit()
+                    db_commit(c)
     except Exception:
         pass
 
@@ -201,7 +301,7 @@ def say(kind, text=""):
         with LOCK:
             c = db()
             c.execute("INSERT INTO events(ts,kind,text) VALUES(?,?,?)", (rec["ts"], rec["kind"], rec["text"]))
-            c.commit()
+            db_commit(c)
     except Exception:
         pass
 
@@ -409,7 +509,7 @@ def _trail_add(values):
             c.execute("INSERT INTO trail(ts,x,y,z,stage,zone,child,indoor) VALUES(?,?,?,?,?,?,?,?)",
                       (rec["t"], rec["x"], rec["y"], rec["z"], rec["stage"], rec["zone"], 1 if rec["child"] else 0, 1 if rec["indoor"] else 0))
             c.execute("DELETE FROM trail WHERE id IN (SELECT id FROM trail ORDER BY id DESC LIMIT -1 OFFSET 20000)")
-            c.commit()
+            db_commit(c)
     except Exception:
         pass
 
@@ -444,7 +544,7 @@ def send_message(req):
                     c = db()
                     c.execute("INSERT INTO stages(stage,first,last,n) VALUES(?,?,?,?) ON CONFLICT(stage) DO UPDATE SET last=excluded.last, n=excluded.n",
                               (st, rec["first"], rec["last"], rec["n"]))
-                    c.commit()
+                    db_commit(c)
                 except Exception:
                     pass
         # log only on stage change or every 15 s (1/s messages would drown the event log)
@@ -486,7 +586,7 @@ def send_message(req):
                     c.executemany("INSERT OR IGNORE INTO flag_changes(ts,group_name,bit,direction,stage,zone,is_child,px,py,pz) VALUES(?,?,?,?,?,?,?,?,?,?)",
                                   [(now, g, b, d, m.get("stage_id") or "", m.get("zone_id") or "",
                                     1 if m.get("is_child") else 0, px, py, pz) for g, b, d in ch])
-                c.commit()
+                db_commit(c)
             except Exception:
                 pass
         say("save flags", "%d groups, set=%s" % (len(f), cur_set))
@@ -902,17 +1002,7 @@ class Http(http.server.BaseHTTPRequestHandler):
                                   json.dumps(full_snapshot(), ensure_ascii=False, default=str).encode(),
                                   "application/json; charset=utf-8")
             if path == "/api/db":
-                with LOCK:
-                    c = db()
-                    counts = {}
-                    for t in ("kv", "events", "trail", "stages", "flags_snapshots", "flag_changes", "collectible_map"):
-                        counts[t] = c.execute("SELECT COUNT(*) FROM " + t).fetchone()[0]
-                    info = {"path": os.path.join(DATA_DIR, "zeldanotes.db"), "counts": counts}
-                    try:
-                        info["size_bytes"] = os.path.getsize(info["path"])
-                    except OSError:
-                        info["size_bytes"] = 0
-                return self.reply(200, [("Cache-Control", "no-store")], json.dumps(info, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                return self.reply(200, [("Cache-Control", "no-store")], json.dumps(db_info(), ensure_ascii=False).encode(), "application/json; charset=utf-8")
             if path == "/api/state":
                 with LOCK:
                     st = {"started": STATE["started"], "map": STATE["map"], "logins": STATE["logins"],
@@ -965,6 +1055,11 @@ class Http(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         b = self.body()
+        if self.path.split("?")[0] == "/api/flush":
+            saved = db_flush(force=True)
+            return self.reply(200, [("Cache-Control", "no-store")],
+                              json.dumps({"ok": True, "saved": saved, "db": db_info()}, ensure_ascii=False).encode(),
+                              "application/json; charset=utf-8")
         if self.path.startswith("/upload/"):
             return self._upload(b)
         if self.path.split("?")[0] == "/api/collectible-map":
@@ -982,7 +1077,7 @@ class Http(http.server.BaseHTTPRequestHandler):
                     c = db()
                     c.execute("INSERT INTO collectible_map(group_name,bit,item_id,place_id,source,confidence,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(group_name,bit) DO UPDATE SET item_id=excluded.item_id, place_id=excluded.place_id, source=excluded.source, confidence=excluded.confidence, updated_at=excluded.updated_at",
                               (g, bit, item, place, src, conf, time.time()))
-                    c.commit()
+                    db_commit(c)
                 return self.reply(200, [("Cache-Control", "no-store")], json.dumps({"ok": True}).encode(), "application/json")
             except Exception as exc:
                 return self.reply(400, [("Cache-Control", "no-store")], json.dumps({"ok": False, "error": str(exc)}).encode(), "application/json")
@@ -1080,7 +1175,7 @@ def local_ip():
 
 
 def main():
-    global DATA_DIR, STATIC_DIR, DOCS_FILE
+    global DATA_DIR, STATIC_DIR, DOCS_FILE, DB_CACHE_MEMORY, DB_FLUSH_SEC
     try:
         import uci_config
     except ImportError:
@@ -1092,27 +1187,41 @@ def main():
     p.add_argument("--port-report", type=int, default=None)
     p.add_argument("--advertise-host", default=None,
                    help="host put into upload URLs (default: listen_addr)")
+    p.add_argument("--nup-domain", default=None,
+                   help="NUP endpoint domain to emulate (default: UCI nup_domain or porter.local)")
     p.add_argument("--upload-scheme", default=None, choices=("https", "http"))
     p.add_argument("--data-dir", default=None)
     p.add_argument("--static-dir", default=None)
     p.add_argument("--max-msg-mb", type=int, default=None)
+    p.add_argument("--db-cache-memory", type=int, default=None, choices=(0, 1),
+                   help="1 (default): SQLite in RAM with periodic snapshot; 0: on-disk WAL")
+    p.add_argument("--db-flush-sec", type=int, default=None,
+                   help="seconds between RAM SQLite snapshots (30-3600, default 300)")
     a = p.parse_args()
 
     # UCI is the single source of truth; explicit CLI flags override it.
     if uci_config is not None:
         cfg = uci_config.load(a.config or uci_config.DEFAULT_CONFIG)
     else:
-        cfg = {"listen_addr": "0.0.0.0", "advertise_host": "", "grpc_port": 6677,
-               "http_port": 6678, "data_dir": DATA_DIR, "static_dir": STATIC_DIR,
-               "max_msg_mb": 8, "upload_scheme": "https"}
+        cfg = {"listen_addr": "0.0.0.0", "advertise_host": "", "nup_domain": "porter.local",
+               "grpc_port": 6677, "http_port": 6678, "data_dir": DATA_DIR, "static_dir": STATIC_DIR,
+               "max_msg_mb": 8, "upload_scheme": "https", "db_cache_memory": 1, "db_flush_sec": 300}
     a.host = a.host or cfg["listen_addr"]
     a.port_service = a.port_service if a.port_service is not None else int(cfg["grpc_port"])
     a.port_report = a.port_report if a.port_report is not None else int(cfg["http_port"])
     a.advertise_host = a.advertise_host or cfg["advertise_host"] or None
+    a.nup_domain = a.nup_domain or cfg.get("nup_domain") or "porter.local"
     a.upload_scheme = a.upload_scheme or cfg["upload_scheme"]
     a.data_dir = a.data_dir or cfg["data_dir"]
     a.static_dir = a.static_dir or cfg["static_dir"]
     a.max_msg_mb = a.max_msg_mb if a.max_msg_mb is not None else int(cfg["max_msg_mb"])
+    DB_CACHE_MEMORY = bool(a.db_cache_memory if a.db_cache_memory is not None
+                           else int(cfg.get("db_cache_memory", 1)))
+    DB_FLUSH_SEC = max(30, min(3600, int(a.db_flush_sec if a.db_flush_sec is not None
+                                         else cfg.get("db_flush_sec", 300))))
+    endpoint = "%s:%d" % (a.nup_domain, a.port_service)
+    if len(endpoint.encode("utf-8")) > 35:
+        raise ValueError("NUP endpoint %s exceeds 35 bytes; shorten nup_domain" % endpoint)
     DATA_DIR = a.data_dir
     STATIC_DIR = a.static_dir
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -1160,12 +1269,34 @@ def main():
     server.start()
     web = http.server.ThreadingHTTPServer((a.host, a.port_report), Http)
     threading.Thread(target=web.serve_forever, daemon=True).start()
-    say("ready", "gRPC(h2c) on %s:%d, HTTP on %s:%d (phone page /), upload host %s, data %s"
-        % (a.host, a.port_service, a.host, a.port_report, adv, DATA_DIR))
+    say("ready", "gRPC(h2c) on %s:%d, NUP endpoint %s, HTTP on %s:%d (phone page /), upload host %s, data %s, db=%s(flush %ds)"
+        % (a.host, a.port_service, endpoint, a.host, a.port_report, adv, DATA_DIR,
+           "memory" if DB_CACHE_MEMORY else "disk_wal", DB_FLUSH_SEC))
+    stop_event = threading.Event()
+
+    def _on_signal(signum, frame):
+        stop_event.set()
+
+    signal.signal(signal.SIGTERM, _on_signal)
+    signal.signal(signal.SIGINT, _on_signal)
     try:
-        while True:
-            time.sleep(3600)
-    except KeyboardInterrupt:
+        last_flush = time.time()
+        while not stop_event.is_set():
+            stop_event.wait(min(30, DB_FLUSH_SEC))
+            if DB_CACHE_MEMORY and time.time() - last_flush >= DB_FLUSH_SEC:
+                try:
+                    if db_flush():
+                        print("[%s] db_flush   snapshot saved to %s" %
+                              (time.strftime("%H:%M:%S"), disk_db_path()), flush=True)
+                except Exception as exc:
+                    print("WARNING: db_flush failed: %s" % exc, flush=True)
+                last_flush = time.time()
+    finally:
+        if DB_CACHE_MEMORY:
+            try:
+                db_flush(force=True)
+            except Exception as exc:
+                print("WARNING: final db_flush failed: %s" % exc, flush=True)
         server.stop(1)
         web.shutdown()
 

@@ -18,8 +18,8 @@
 
 上游 G2 补丁需要改两处（均在 `exefs/main` 这个 NSO0 内）：
 
-1. **NPLN endpoint 字符串**（ro 段）：`%s.%s%s.t.npln.srv.nintendo.net:443` → `porter.local:6677`
-   按字面量搜索，找到到首个 NUL 的槽位后原地 NUL 填充，不增大槽位。
+1. **NPLN endpoint 字符串**（ro 段）：`%s.%s%s.t.npln.srv.nintendo.net:443` → `<端点域名>:<端口>`（默认 `porter.local:6677`）
+   按字面量搜索，找到到首个 NUL 的槽位后原地 NUL 填充，不增大槽位；槽位上限 **35 字节**，因此域名:端口总长不得超过 35 字节（例如 `zn.local:7788` 合法，`this-domain-is-way-too-long.example.com:6677` 会被拒绝）。
 2. **NPLN TLS 开关**（data 段，1 字节）：`0x01` → `0x00`
    沿代码引用链自动定位，无固定偏移：
    ```
@@ -35,7 +35,7 @@
 
 双击 `ZnNupPatcher.exe`（或 `dotnet ZnNupPatcher.dll`）：
 
-1. 「原始 NUP」选择游戏 `.nup`；「目标服务器」默认 `porter.local:6677`。
+1. 「原始 NUP」选择游戏 `.nup`；「NUP 端点域名」默认 `porter.local`、「NUP 端点端口」默认 `6677`，可自定义，但须与 OpenWrt 插件 LuCI 中的「模拟 NUP 端点域名」和「gRPC h2c 端口」完全一致。
 2. 点「只读诊断」查看 TOC SHA-256、NSO 段编解码格式与规则命中情况。
 3. 点「生成新文件」输出 `<原名>_zn.nup`；默认勾选「完整校验」。
 4. 把新文件复制到 Switch 2 的 NUP 安装目录；**原文件完全不变**。
@@ -54,8 +54,10 @@ ZnNupPatcher.exe patch "游戏.nup" --host porter.local:6677
 REM 生成新文件（原件不动），并做全量字节复验
 ZnNupPatcher.exe patch "游戏.nup" --apply --full-verify
 
-REM 自定义目标主机/端口
-ZnNupPatcher.exe patch "游戏.nup" --host 192.168.10.1:6677 --apply
+REM 自定义端点域名和端口（须与插件设置一致，域名:端口 <= 35 字节）
+ZnNupPatcher.exe patch "游戏.nup" --domain zn.local --port 7788 --apply
+REM 等价写法
+ZnNupPatcher.exe patch "游戏.nup" --host zn.local:7788 --apply
 
 REM 新版本无法自动定位时，列出指针 -> 单字节标志候选
 ZnNupPatcher.exe discover "游戏.nup" --pkg 0
@@ -73,7 +75,7 @@ ZnNupPatcher.exe patch "游戏.nup" --tls-offset 0x4DF779 --apply
 
 | 类型 | 说明 |
 |---|---|
-| `string` | 在指定段搜索字面量，找到到首个 NUL 的槽位并 NUL 填充替换。`{host}` 替换为 `--host` |
+| `string` | 在指定段搜索字面量，找到到首个 NUL 的槽位并 NUL 填充替换。`{host}` 替换为 `<端点域名>:<端点端口>`（`find` / `replace` / `already` 均支持） |
 | `npln_tls_auto` | 沿 endpoint 字符串的代码引用链自动定位 TLS 标志字节（推荐） |
 | `pointer_flag` | 校验 data 段中存在唯一 8 字节指针指向 `data_mem + target_offset`，并改写该字节 |
 | `hex` | 支持 `??` 通配的字节模式搜索，在匹配位置 + `offset` 处校验并改写一字节 |
@@ -111,11 +113,12 @@ dotnet publish ZnNupPatcher.csproj -c Release -r win-x64 --self-contained false 
 | `Patcher.cs` | 扫描计划、生成新记录、写出与复验 |
 | `MainForm.cs` / `Program.cs` | NupEditor 风格 WinForms 界面、CLI 分发 |
 | `Cli.cs` | 与 GUI 共用同一套核心逻辑的无界面命令行入口 |
+| `Endpoint.cs` | 端点域名/端口解析与长度校验（≤35 字节） |
 
 ## 配套服务端要求
 
-- 把 `porter.local` 解析到运行 Zelda Notes 服务的主机（OpenWrt 插件已自带 DNS 配置；PC 端可用 90DNS / hosts）。
-- 服务端监听 `6677`（gRPC h2c）。
+- 把**所选端点域名**（默认 `porter.local`）解析到运行 Zelda Notes 服务的主机：OpenWrt 插件按 LuCI 中的「模拟 NUP 端点域名」自动配置 DNS（`switch2-block` 的 `spoof_domain` 或自带 dnsmasq 映射）；PC 端可用 90DNS / hosts。
+- 服务端 gRPC h2c 端口须与 NUP 中的端点端口一致（默认 `6677`）。
 - **已破解 Switch 2 必须阻断任天堂服务器**，详见仓库根目录 `README.md`。
 
 ## 已知限制

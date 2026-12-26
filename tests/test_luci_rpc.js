@@ -72,7 +72,8 @@ const confirm = () => true;
 
 const sample = {
 	enabled: '1', listen_addr: '0.0.0.0', advertise_host: 'porter.local',
-	grpc_port: '6677', http_port: '6678', data_dir: '/etc/nx2-zeldanotes',
+	nup_domain: 'porter.local', grpc_port: '6677', http_port: '6678',
+	data_dir: '/etc/nx2-zeldanotes', db_cache_memory: '1', db_flush_sec: '300',
 	max_msg_mb: '8', upload_scheme: 'https', dns_spoof: '1'
 };
 const status = {
@@ -117,8 +118,8 @@ function walk(node, cb) {
 		throw new Error('log entries should be newest-first with level badges: ' + badges);
 
 	const optionKeys = Object.keys(mapInstance.options);
-	if (optionKeys.length !== 9)
-		throw new Error('expected 9 form options, got ' + optionKeys.length);
+	if (optionKeys.length !== 12)
+		throw new Error('expected 12 form options, got ' + optionKeys.length);
 	for (const k of optionKeys) {
 		const o = mapInstance.options[k];
 		if (!o.description || o.default === undefined)
@@ -147,6 +148,7 @@ function walk(node, cb) {
 		['action', { op: 'restart' }],
 		['action', { op: 'stop' }],
 		['action', { op: 'start' }],
+		['action', { op: 'flush_db' }],
 		['action', { op: 'export_db' }],
 		['action', { op: 'reset_db' }],
 		['log', { lines: 60 }],

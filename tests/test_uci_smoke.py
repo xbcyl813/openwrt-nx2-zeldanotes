@@ -104,6 +104,48 @@ def main():
             proc2.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc2.kill()
+
+    # Custom NUP endpoint domain + port, and SQLite memory cache over UCI.
+    grpc_port3, http_port3 = free_port(), free_port()
+    data_dir3 = os.path.join(tmp, "data3")
+    uci3 = os.path.join(tmp, "nx2-zeldanotes-3")
+    with open(uci3, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join([
+            "config service 'main'",
+            "\toption enabled '1'",
+            "\toption listen_addr '127.0.0.1'",
+            "\toption advertise_host '192.168.10.1'",
+            "\toption nup_domain 'zn.local'",
+            "\toption grpc_port '%d'" % grpc_port3,
+            "\toption http_port '%d'" % http_port3,
+            "\toption data_dir '%s'" % data_dir3,
+            "\toption static_dir '%s'" % STATIC,
+            "\toption db_cache_memory '1'",
+            "\toption db_flush_sec '30'",
+            "\toption upload_scheme 'http'",
+            "",
+        ]))
+    proc3 = subprocess.Popen([sys.executable, SERVER, "--config", uci3],
+                             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        wait_http(http_port3)
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/db" % http_port3, timeout=3) as r:
+            db = json.loads(r.read().decode("utf-8"))
+        assert db["mode"] == "memory" and db["flush_sec"] == 30, db
+        req = urllib.request.Request("http://127.0.0.1:%d/api/flush" % http_port3,
+                                     data=b"", method="POST")
+        with urllib.request.urlopen(req, timeout=3) as r:
+            assert json.loads(r.read().decode("utf-8"))["ok"] is True
+        assert os.path.isfile(os.path.join(data_dir3, "zeldanotes.db"))
+        print("PASS 4: UCI nup_domain/grpc_port and SQLite memory cache + flush")
+    finally:
+        proc3.terminate()
+        try:
+            out = proc3.communicate(timeout=5)[0]
+        except subprocess.TimeoutExpired:
+            proc3.kill()
+            out = proc3.communicate(timeout=5)[0]
+        assert "NUP endpoint zn.local:%d" % grpc_port3 in out.decode("utf-8", "replace"), out
     print("ALL PASS")
 
 

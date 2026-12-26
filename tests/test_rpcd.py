@@ -183,12 +183,12 @@ def main():
     real_local_target = rpcd._local_dns_target
     try:
         rpcd._block_switch2_enabled = lambda: False
-        rpcd._local_dns_target = lambda: ""
+        rpcd._local_dns_target = lambda domain="porter.local": ""
         rpcd.run = lambda cmd, timeout=5: ""
         d = rpcd.dns_check(cfg)
         assert d["ok"] is False and d["switch2_block"] is False, d
         assert d["hint"] == rpcd.HINTS["dns_spoof_off"], d
-        rpcd._local_dns_target = lambda: "192.168.10.51"
+        rpcd._local_dns_target = lambda domain="porter.local": "192.168.10.51"
         d = rpcd.dns_check(cfg)
         assert d["hint"] == rpcd.HINTS["no_block"], d
     finally:
@@ -288,7 +288,7 @@ def main():
 
         r2 = rpcd.configure_block_dns({})
         assert r2["ok"] is True and r2["changed"] is False, r2
-        assert r2["error"] == rpcd.HINTS["block_no_change"], r2
+        assert r2["error"] == rpcd.hint("block_no_change"), r2
 
         write_block(spoof="ctest.cdn.nintendo.net", block="nintendo.net")
         before = open(block_conf, encoding="utf-8").read()
@@ -320,6 +320,41 @@ def main():
     finally:
         rpcd.nintendo_block_check.check_block = real_gate
     print("PASS 11: enabling is refused when Nintendo servers are reachable")
+
+    # Custom NUP endpoint domain + port and SQLite memory cache settings.
+    clean = rpcd.validate_updates({"nup_domain": "zn.local", "grpc_port": 7788,
+                                   "db_cache_memory": True, "db_flush_sec": 120})
+    assert clean["nup_domain"] == "zn.local" and clean["db_cache_memory"] == 1
+    assert clean["db_flush_sec"] == 120, clean
+    for bad in ({"nup_domain": "localhost"}, {"nup_domain": "127.0.0.1"},
+                {"nup_domain": "192.168.10.1"}, {"nup_domain": "bad domain"},
+                {"nup_domain": "a" * 31}, {"db_flush_sec": 10}, {"db_flush_sec": 9999}):
+        try:
+            rpcd.validate_updates(bad)
+        except ValueError:
+            continue
+        raise AssertionError("expected rejection for %r" % (bad,))
+    assert "zn.local" in rpcd.hint("spoof_domain", {"nup_domain": "zn.local"})
+    print("PASS 12: custom NUP endpoint domain, 35-byte limit and DB cache settings")
+
+    # export_db must flush the RAM snapshot before copying the backup.
+    flush_calls = []
+    real_flush = rpcd._flush_db
+    try:
+        rpcd._flush_db = lambda cfg: (flush_calls.append(cfg), {"ok": True})[1]
+        rpcd.pid = lambda: "123"
+        db_dir = os.path.join(tmp, "db")
+        with open(os.path.join(db_dir, "zeldanotes.db"), "wb") as f:
+            f.write(b"snapshot")
+        r = rpcd.action({"op": "export_db"})
+        assert r["ok"] and len(flush_calls) == 1, (r, flush_calls)
+        assert open(r["path"], "rb").read() == b"snapshot"
+        r = rpcd.action({"op": "flush_db"})
+        assert r["ok"] and len(flush_calls) == 2, r
+    finally:
+        rpcd._flush_db = real_flush
+        rpcd.pid = lambda: ""
+    print("PASS 13: export_db flushes RAM snapshot first; flush_db action available")
     print("ALL PASS")
 
 

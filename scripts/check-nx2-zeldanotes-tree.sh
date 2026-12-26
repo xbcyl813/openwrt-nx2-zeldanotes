@@ -207,6 +207,7 @@ if [ -d tests ]; then
 	python3 tests/test_h2c_compat.py >/dev/null || err "h2c compat regression"
 	python3 tests/test_uci_smoke.py >/dev/null || err "UCI smoke test"
 	python3 tests/test_rpcd.py >/dev/null || err "rpcd unit test"
+	python3 tests/test_db_cache.py >/dev/null || err "SQLite memory cache test"
 	python3 tests/test_nintendo_block_check.py >/dev/null || err "Nintendo block gate test"
 	if command -v node >/dev/null 2>&1; then
 		node tests/test_luci_rpc.js >/dev/null || err "LuCI RPC payload test"

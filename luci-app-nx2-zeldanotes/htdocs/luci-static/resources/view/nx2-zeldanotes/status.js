@@ -21,6 +21,9 @@ return view.extend({
 		var m, s, f;
 		var body = E('div', { 'class': 'cbi-section' });
 		var listen = status.config.listen_addr || '';
+		var nupDomain = status.config.nup_domain || 'porter.local';
+		var grpcPort = status.config.grpc_port || '6677';
+		var endpoint = nupDomain + ':' + grpcPort;
 		var phoneHost = status.config.advertise_host ||
 			(listen && listen !== '0.0.0.0' && listen !== '::' ? listen : '') ||
 			status.lan_ip || location.hostname || listen;
@@ -30,13 +33,13 @@ return view.extend({
 		var nbColor = nb && !nb.ok ? 'color:#c62828;font-weight:600' : (nb && nb.ok ? 'color:#2e7d32;font-weight:600' : '');
 		var blockActive = status.dns.block_state && status.dns.block_state.enabled;
 		var dnsScopeHint = blockActive
-			? _('With luci-app-switch2-block active, porter.local is served only on the dedicated DNS channel bound to Switch 2. Other devices (including this PC) use the router default DNS; open the phone page via the router IP (e.g. <lan_ip>) instead.')
-			: _('Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; porter.local is mapped in the router default DNS and resolves for all devices using this router as DNS.');
+			? _('With luci-app-switch2-block active, %s is served only on the dedicated DNS channel bound to Switch 2. Other devices (including this PC) use the router default DNS; open the phone page via the router IP (e.g. <lan_ip>) instead.').format(nupDomain)
+			: _('Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; %s is mapped in the router default DNS and resolves for all devices using this router as DNS.').format(nupDomain);
 		dnsScopeHint = dnsScopeHint.replace('<lan_ip>', status.lan_ip || location.hostname);
 
 		var wanWarn = E('div', { 'class': 'alert-message danger', 'style': 'border-left:4px solid #c62828' }, [
 			E('p', {}, _('Security warning: Do not expose this OpenWrt router to the public internet for Zelda Notes unless the firmware is patched against the critical pre-login uhttpd/ubus root vulnerability (GHSA-788h-w5m4-j5xv / CVE-2026-53921, CVSS 9.8). Fixed in OpenWrt 25.12.7+ (or uhttpd >= 2026.11.05~93b05e0b); OpenWrt 24.10 and older have no fix, and changing the admin password does not mitigate it.')),
-			E('p', {}, _('Zelda Notes only needs LAN access from the Switch 2 and phone. Keep LuCI/SSH and ports 6677/6678 off the WAN; use a VPN for remote access instead.'))
+			E('p', {}, _('Zelda Notes only needs LAN access from the Switch 2 and phone. Keep LuCI/SSH and ports %s/%s off the WAN; use a VPN for remote access instead.').format(grpcPort, status.config.http_port))
 		]);
 		body.appendChild(wanWarn);
 
@@ -58,7 +61,11 @@ return view.extend({
 				} }, _('Check Nintendo servers'))
 			]),
 			E('div', {}, [
-				E('span', { 'class': 'label' }, _('porter.local DNS') + ': '),
+				E('span', { 'class': 'label' }, _('NUP endpoint') + ': '),
+				E('strong', {}, endpoint)
+			]),
+			E('div', {}, [
+				E('span', { 'class': 'label' }, _('Endpoint DNS') + ': '),
 				E('strong', {}, status.dns.ok ? _('OK') : _('NOT RESOLVED')),
 				E('span', {}, '  ' + (status.dns.answers || []).join(', '))
 			]),
@@ -69,7 +76,9 @@ return view.extend({
 			E('div', { 'style': 'font-size:12px;opacity:.8;margin-top:4px' }, dnsScopeHint),
 			E('div', {}, [
 				E('span', { 'class': 'label' }, _('Database') + ': '),
-				E('span', {}, status.db.size_bytes ? ('%d bytes').format(status.db.size_bytes) : (status.db.error || '-'))
+				E('span', {}, (status.db.mode === 'memory' ? _('RAM cache') : _('Disk WAL')) + ' · ' +
+					(status.db.memory_bytes ? ('%d bytes in RAM').format(status.db.memory_bytes) : (status.db.size_bytes ? ('%d bytes on disk').format(status.db.size_bytes) : (status.db.error || '-'))) +
+					(status.db.mode === 'memory' && status.db.dirty ? ' · ' + _('unsaved changes') : ''))
 			])
 		]);
 
@@ -90,7 +99,7 @@ return view.extend({
 			]);
 			if (status.dns.block_state && status.dns.block_state.needs_config) {
 				warn.appendChild(E('p', {}, E('button', { 'class': 'btn', 'click': function() {
-					if (!confirm(_('Add porter.local to switch2-block spoof_domain and reload DNS? The LuCI page may briefly disconnect.'))) return;
+					if (!confirm(_('Add %s to switch2-block spoof_domain and reload DNS? The LuCI page may briefly disconnect.').format(nupDomain))) return;
 					return callConfigureBlockDns().then(function(r) {
 						ui.addNotification(null, E('p', {}, _(r.error || (r.ok ? 'block_configured' : 'block_failed'))), r.ok ? 'info' : 'error');
 						if (r.ok) location.reload();
@@ -112,6 +121,12 @@ return view.extend({
 			E('button', { 'class': 'btn', 'click': function() {
 				return callAction('start').then(function() { location.reload(); });
 			} }, _('Start')),
+			' ',
+			E('button', { 'class': 'btn', 'click': function() {
+				return callAction('flush_db').then(function(r) {
+					ui.addNotification(null, E('p', {}, r.ok ? _('Database saved') : r.error), r.ok ? 'info' : 'error');
+				});
+			} }, _('Save database now')),
 			' ',
 			E('button', { 'class': 'btn', 'click': function() {
 				return callAction('export_db').then(function(r) {
@@ -145,10 +160,14 @@ return view.extend({
 		f.placeholder = _('auto (router LAN IP)');
 		f.description = _('Host placed in upload URLs and the phone page link. Leave empty (recommended) to auto-use the router LAN IP; set to porter.local when using switch2-block spoof_domain. Note: with switch2-block active, porter.local only resolves on Switch 2, so a PC cannot open that phone page link.');
 
-		f = s.option(form.Value, 'grpc_port', _('gRPC h2c port'));
+		f = s.option(form.Value, 'nup_domain', _('NUP endpoint domain'));
+		f.default = 'porter.local';
+		f.description = _('Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes.');
+
+		f = s.option(form.Value, 'grpc_port', _('NUP endpoint port (gRPC h2c)'));
 		f.datatype = 'port';
 		f.default = '6677';
-		f.description = _('Port for Switch 2 Porter gRPC (h2c). Recommended default: 6677; must not collide with other services.');
+		f.description = _('Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services.');
 
 		f = s.option(form.Value, 'http_port', _('HTTP / phone page port'));
 		f.datatype = 'port';
@@ -158,6 +177,15 @@ return view.extend({
 		f = s.option(form.Value, 'data_dir', _('Data directory'));
 		f.default = '/etc/nx2-zeldanotes';
 		f.description = _('Directory for the SQLite database and uploaded photos. Recommended: /etc/nx2-zeldanotes; use USB storage (e.g. /mnt/usb/nx2-zeldanotes) for large data.');
+
+		f = s.option(form.Flag, 'db_cache_memory', _('SQLite memory cache'));
+		f.default = '1';
+		f.description = _('Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_sec of data may be lost on sudden power loss.');
+
+		f = s.option(form.Value, 'db_flush_sec', _('Persist interval (seconds)'));
+		f.datatype = 'range(30,3600)';
+		f.default = '300';
+		f.description = _('How often the in-memory SQLite snapshot is written to the data directory (30-3600 seconds). Also flushed on clean shutdown or via "Save database now".');
 
 		f = s.option(form.Value, 'max_msg_mb', _('Max gRPC message (MB)'));
 		f.datatype = 'range(1,64)';
@@ -172,11 +200,12 @@ return view.extend({
 
 		f = s.option(form.Flag, 'dns_spoof', _('Auto DNS mapping'));
 		f.default = '1';
-		f.description = _('Without luci-app-switch2-block, map porter.local to this router via dnsmasq (recommended: enabled). Automatically deferred when switch2-block is active.');
+		f.description = _('Without luci-app-switch2-block, map the NUP endpoint domain to this router via dnsmasq (recommended: enabled). Automatically deferred when switch2-block is active.');
 
 		m.save = function() {
-			var keys = [ 'enabled', 'listen_addr', 'advertise_host', 'grpc_port',
-				'http_port', 'data_dir', 'max_msg_mb', 'upload_scheme', 'dns_spoof' ];
+			var keys = [ 'enabled', 'listen_addr', 'advertise_host', 'nup_domain', 'grpc_port',
+				'http_port', 'data_dir', 'db_cache_memory', 'db_flush_sec', 'max_msg_mb',
+				'upload_scheme', 'dns_spoof' ];
 			var vals = {};
 			for (var i = 0; i < keys.length; i++) {
 				var opt = m.lookupOption(keys[i], 'main');

@@ -13,7 +13,7 @@ public sealed class MainForm : Form
     private const int RowH = 24;
     private const int LabelW = 86;
 
-    private TextBox _txtNup, _txtHost, _txtOut, _txtRules, _txtLog;
+    private TextBox _txtNup, _txtDomain, _txtPort, _txtOut, _txtRules, _txtLog;
     private Button _btnNup, _btnOut, _btnRules, _btnInspect, _btnDiscover, _btnApply, _btnCancel;
     private CheckBox _chkFullVerify, _chkAllowPartial, _chkForce;
     private Label _lblStatus, _lblNotice;
@@ -64,11 +64,15 @@ public sealed class MainForm : Form
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88));
 
-        _txtNup = MakeTextBox(); _txtHost = MakeTextBox(); _txtOut = MakeTextBox(); _txtRules = MakeTextBox();
+        _txtNup = MakeTextBox(); _txtDomain = MakeTextBox(); _txtPort = MakeTextBox();
+        _txtOut = MakeTextBox(); _txtRules = MakeTextBox();
         _btnNup = MakeButton("浏览..."); _btnOut = MakeButton("浏览..."); _btnRules = MakeButton("浏览...");
-        var btnDefaultHost = MakeButton("默认", 78);
-        _txtHost.Text = "porter.local:6677";
-        btnDefaultHost.Click += (_, _) => _txtHost.Text = "porter.local:6677";
+        var btnDefaultDomain = MakeButton("默认", 78);
+        var btnDefaultPort = MakeButton("默认", 78);
+        _txtDomain.Text = Endpoint.DefaultDomain;
+        _txtPort.Text = Endpoint.DefaultPort.ToString();
+        btnDefaultDomain.Click += (_, _) => _txtDomain.Text = Endpoint.DefaultDomain;
+        btnDefaultPort.Click += (_, _) => _txtPort.Text = Endpoint.DefaultPort.ToString();
 
         var tip = new ToolTip();
         int row = 0;
@@ -84,7 +88,8 @@ public sealed class MainForm : Form
             row++;
         }
         AddRow("原始 NUP:", _txtNup, _btnNup, "只读打开，绝不会改写原文件");
-        AddRow("目标服务器:", _txtHost, btnDefaultHost, "本地 nx2-zeldanotes 服务地址（host:port）");
+        AddRow("NUP 端点域名:", _txtDomain, btnDefaultDomain, "与插件「模拟 NUP 端点域名」一致；域名:端口总长不超过 35 字节");
+        AddRow("NUP 端点端口:", _txtPort, btnDefaultPort, "与插件「gRPC h2c 端口」一致（1-65535，默认 6677）");
         AddRow("输出文件:", _txtOut, _btnOut, "默认 <原名>_zn.nup，必须与原件不同");
         AddRow("自定义规则:", _txtRules, _btnRules, "留空使用内置 zelda-notes-g2 版本无关规则");
         root.Controls.Add(grid);
@@ -187,9 +192,13 @@ public sealed class MainForm : Form
             MessageBox.Show(this, "请先选择有效的原始 .nup 文件。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-        if (string.IsNullOrWhiteSpace(_txtHost.Text))
+        try
         {
-            MessageBox.Show(this, "请填写目标服务器（例如 porter.local:6677）。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            EndpointHost();
+        }
+        catch (FormatException ex)
+        {
+            MessageBox.Show(this, "NUP 端点配置无效：\n" + ex.Message, "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         _cts = new CancellationTokenSource();
@@ -237,6 +246,13 @@ public sealed class MainForm : Form
         return RuleSet.Load(string.IsNullOrEmpty(path) ? null : path);
     }
 
+    private string EndpointHost()
+    {
+        if (!int.TryParse(_txtPort.Text.Trim(), out int port))
+            throw new FormatException("端点端口须为数字（1-65535）");
+        return Endpoint.Normalize(_txtDomain.Text, port);
+    }
+
     private void WorkerInspect(CancellationToken token)
     {
         using var nup = new NupContainer(_txtNup.Text.Trim());
@@ -244,7 +260,8 @@ public sealed class MainForm : Form
         LogLine($"file       : {nup.Path} ({nup.Size} bytes)");
         LogLine("TOC sha    : " + (nup.TocShaOk() ? "OK" : "MISMATCH"));
         LogLine("rules      : " + rules.Name);
-        var plans = Patcher.Scan(nup, rules, _txtHost.Text.Trim(), LogLine);
+        LogLine("endpoint   : " + EndpointHost());
+        var plans = Patcher.Scan(nup, rules, EndpointHost(), LogLine);
         int patch = 0, already = 0;
         foreach (var p in plans) { if (p.State == "patch") patch++; else if (p.State == "already") already++; }
         LogLine($"summary    : {patch} to patch, {already} already patched, {plans.Count - patch - already} other");
@@ -272,7 +289,7 @@ public sealed class MainForm : Form
             throw new InvalidOperationException($"输出已存在：{outPath}（勾选「覆盖已有输出文件」或换一个路径）");
         using var nup = new NupContainer(source);
         var rules = LoadRules();
-        var plans = Patcher.Scan(nup, rules, _txtHost.Text.Trim(), LogLine);
+        var plans = Patcher.Scan(nup, rules, EndpointHost(), LogLine);
         var toPatch = plans.FindAll(p => p.State == "patch");
         var unresolved = plans.SelectMany(p => p.Actions ?? new System.Collections.Generic.List<RuleAction>())
             .Where(a => a.State == "unresolved").ToList();

@@ -25,12 +25,14 @@ _dns_target_ip() {
 	printf '%s' "$adv"
 }
 
-# When luci-app-switch2-block is not active, provide a minimal porter.local
-# mapping through OpenWrt's dnsmasq so Switch 2 can find this server without
-# installing an extra package.  If switch2-block is active, always step aside.
+# When luci-app-switch2-block is not active, provide a minimal mapping for the
+# configured NUP endpoint domain through OpenWrt's dnsmasq so Switch 2 can find
+# this server without installing an extra package.  If switch2-block is active,
+# always step aside (its spoof_domain list is managed separately).
 _setup_dns() {
-	local dns_spoof block_enabled target tmp
+	local dns_spoof block_enabled target tmp nup_domain
 	config_get_bool dns_spoof main dns_spoof 1
+	config_get nup_domain main nup_domain "porter.local"
 	block_enabled=$(uci -q get switch2-block.global.enabled)
 
 	if [ "$dns_spoof" != "1" ] || [ "$block_enabled" = "1" ]; then
@@ -41,11 +43,14 @@ _setup_dns() {
 		return 0
 	fi
 
+	case "$nup_domain" in
+		''|*[!A-Za-z0-9.-]*) logger -t nx2-zeldanotes "invalid nup_domain '$nup_domain'; skipping DNS mapping"; return 1 ;;
+	esac
 	target=$(_dns_target_ip)
 	[ -n "$target" ] || return 0
 	mkdir -p "$(dirname "$DNS_CONF")"
 	tmp="$DNS_CONF.tmp.$$"
-	printf 'address=/porter.local/%s\n' "$target" > "$tmp"
+	printf 'address=/%s/%s\n' "$nup_domain" "$target" > "$tmp"
 	if [ ! -f "$DNS_CONF" ] || ! cmp -s "$tmp" "$DNS_CONF"; then
 		mv "$tmp" "$DNS_CONF"
 		/etc/init.d/dnsmasq restart >/dev/null 2>&1

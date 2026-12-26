@@ -28,7 +28,7 @@ public sealed class RuleSet
                 Id = "npln_endpoint", Type = "string", Segment = "ro", Required = true,
                 Find = "%s.%s%s.t.npln.srv.nintendo.net:443",
                 Replace = "{host}",
-                Already = "porter.local:6677",
+                Already = "{host}",
             },
             new()
             {
@@ -266,7 +266,7 @@ public static class RuleEngine
                     actions.Add(new RuleAction
                     {
                         State = "already", Id = rid, Segment = Nso.Segments[k], Offset = pos,
-                        Detail = $"{rule.Already} already present",
+                        Detail = $"{rule.Already.Replace("{host}", host)} already present",
                     });
                 }
                 else

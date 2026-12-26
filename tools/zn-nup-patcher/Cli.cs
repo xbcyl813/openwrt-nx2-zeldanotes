@@ -15,10 +15,12 @@ public static class Cli
         Usage:
           ZnNupPatcher.exe inspect <file.nup> [--rules rules.json] [--host porter.local:6677] [--log out.txt]
           ZnNupPatcher.exe discover <file.nup> [--pkg 0] [--log out.txt]
-          ZnNupPatcher.exe patch <file.nup> [--host porter.local:6677] [--rules rules.json]
-                                  [-o out.nup] [--apply] [--force] [--full-verify]
+          ZnNupPatcher.exe patch <file.nup> [--host porter.local:6677] [--domain porter.local] [--port 6677]
+                                  [--rules rules.json] [-o out.nup] [--apply] [--force] [--full-verify]
                                   [--allow-partial] [--tls-offset 0x...] [--log out.txt]
 
+        Endpoint: --domain + --port or --host domain:port (max 35 bytes, e.g. porter.local:6677).
+                  Must match the plugin's "NUP endpoint domain" and "gRPC h2c port" settings.
         Default mode is dry-run: nothing is written unless --apply is given.
         The source .nup is NEVER opened for writing; --apply always writes a NEW file.
         """;
@@ -57,7 +59,28 @@ public static class Cli
         }
 
         if (!File.Exists(nupPath)) { Log($"ERROR: file not found: {nupPath}"); return 2; }
-        string host = opts.GetValueOrDefault("host", "porter.local:6677");
+        string host;
+        try
+        {
+            host = opts.GetValueOrDefault("host", Endpoint.DefaultDomain + ":" + Endpoint.DefaultPort);
+            if (opts.ContainsKey("domain") || opts.ContainsKey("port"))
+            {
+                Endpoint.Split(host, out string dom, out int prt);
+                if (opts.TryGetValue("domain", out string domOpt) && !string.IsNullOrEmpty(domOpt)) dom = domOpt;
+                if (opts.TryGetValue("port", out string portOpt) && !string.IsNullOrEmpty(portOpt))
+                {
+                    if (!int.TryParse(portOpt, out prt))
+                        throw new FormatException("端点端口须为数字（1-65535）");
+                }
+                host = Endpoint.Normalize(dom, prt);
+            }
+            host = Endpoint.Validate(host);
+        }
+        catch (FormatException ex)
+        {
+            Log("ERROR: invalid NUP endpoint: " + ex.Message);
+            return 2;
+        }
         RuleSet rules;
         try { rules = RuleSet.Load(opts.GetValueOrDefault("rules")); }
         catch (Exception ex) { Log("ERROR: rules: " + ex.Message); return 2; }
@@ -84,6 +107,7 @@ public static class Cli
                 Log($"file       : {nup.Path} ({nup.Size} bytes)");
                 Log("TOC sha    : " + (nup.TocShaOk() ? "OK" : "MISMATCH"));
                 Log("rules      : " + rules.Name);
+                Log("endpoint   : " + host);
                 var plans = Patcher.Scan(nup, rules, host, Log);
                 int patch = plans.Count(p => p.State == "patch");
                 int already = plans.Count(p => p.State == "already");

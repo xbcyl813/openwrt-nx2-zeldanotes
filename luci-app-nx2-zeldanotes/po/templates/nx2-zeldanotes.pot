@@ -7,103 +7,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Status"
+msgid "%s added to switch2-block spoof_domain; DNS service reloaded."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Service"
+msgid "%s is already in switch2-block spoof_domain; no changes needed."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "running (PID %s)"
+msgid "%s resolves to 127.0.0.1 (console loopback); move it from block_domain to spoof_domain in luci-app-switch2-block."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "stopped"
+msgid "Add %s to switch2-block spoof_domain and reload DNS? The LuCI page may briefly disconnect."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "porter.local DNS"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "OK"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "NOT RESOLVED"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Phone page"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Database"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Restart"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Stop"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Start"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Backup: %s"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Export database"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Move the current database to a backup and start fresh?"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Database reset"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Reset database"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Zelda Notes"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Local offline server for OoT Switch 2 Zelda Notes"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Service configuration"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Enable"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Turn the local Zelda Notes server on or off. Disabled by default on install; "
-"enabling is refused unless Nintendo servers are blocked first."
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Listen address"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"IPv4 address to bind. 0.0.0.0 listens on every interface (recommended; "
-"covers both LAN IP and spoof IP)."
+msgid "Add 'list spoof_domain %s' to luci-app-switch2-block (not block_domain) and listen on 0.0.0.0 or the spoof IP."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -111,35 +31,31 @@ msgid "Advertise host"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "auto (router LAN IP)"
+msgid "Auto DNS mapping"
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "Auto DNS mapping is off and luci-app-switch2-block is not active. Enable 'Auto DNS mapping' below or install luci-app-switch2-block."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Host placed in upload URLs and the phone page link. Leave empty "
-"(recommended) to auto-use the router LAN IP; set to porter.local when using "
-"switch2-block spoof_domain. Note: with switch2-block active, porter.local "
-"only resolves on Switch 2, so a PC cannot open that phone page link."
+msgid "BLOCKED"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "gRPC h2c port"
+msgid "Backup: %s"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Port for Switch 2 Porter gRPC (h2c). Recommended default: 6677; must not "
-"collide with other services."
+msgid "Check Nintendo servers"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "HTTP / phone page port"
+msgid "Configuration saved"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Port for the phone page and local API. Recommended default: 6678; must "
-"differ from the gRPC port."
+msgid "Configure switch2-block DNS"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -147,10 +63,75 @@ msgid "Data directory"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Directory for the SQLite database and uploaded photos. Recommended: "
-"/etc/nx2-zeldanotes; use USB storage (e.g. /mnt/usb/nx2-zeldanotes) for "
-"large data."
+msgid "Database"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Database reset"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Database saved"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Directory for the SQLite database and uploaded photos. Recommended: /etc/nx2-zeldanotes; use USB storage (e.g. /mnt/usb/nx2-zeldanotes) for large data."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Disk WAL"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Domain written into the patched game NUP (default: porter.local). Must match the NUP patcher tool; domain:port must not exceed 35 bytes."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Enable"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Endpoint DNS"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Export database"
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "Failed to update switch2-block configuration; the previous configuration was restored."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "HTTP / phone page port"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Host placed in upload URLs and the phone page link. Leave empty (recommended) to auto-use the router LAN IP; set to porter.local when using switch2-block spoof_domain. Note: with switch2-block active, porter.local only resolves on Switch 2, so a PC cannot open that phone page link."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "How often the in-memory SQLite snapshot is written to the data directory (30-3600 seconds). Also flushed on clean shutdown or via \"Save database now\"."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "IPv4 address to bind. 0.0.0.0 listens on every interface (recommended; covers both LAN IP and spoof IP)."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_sec of data may be lost on sudden power loss."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Level"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Listen address"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Local offline server for OoT Switch 2 Zelda Notes"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -158,33 +139,83 @@ msgid "Max gRPC message (MB)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Maximum gRPC message size in MB (1-64). Recommended default: 8; avoid "
-"values above 32 on low-RAM routers."
+msgid "Maximum gRPC message size in MB (1-64). Recommended default: 8; avoid values above 32 on low-RAM routers."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Upload URL scheme"
+msgid "Message"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"URL scheme returned for uploads. Recommended: https; http is unencrypted "
-"and only for local testing."
+msgid "Move the current database to a backup and start fresh?"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Auto DNS mapping"
+msgid "NOT RESOLVED"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Without luci-app-switch2-block, map porter.local to this router via dnsmasq "
-"(recommended: enabled). Automatically deferred when switch2-block is active."
+msgid "NUP endpoint"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Configuration saved"
+msgid "NUP endpoint domain"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "NUP endpoint port (gRPC h2c)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Nintendo servers"
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "Nintendo servers are blocked; the plugin may be enabled."
+msgstr ""
+
+#: root/usr/libexec/rpcd/nx2-zeldanotes
+msgid "Nintendo servers are reachable from this router. Enabling the plugin is blocked: a patched Switch 2 connecting to Nintendo may receive a system update or have the homebrew entry point banned. Block Nintendo servers first with luci-app-switch2-block or the latest AdGuard Home."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "No recent log entries"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Not checked"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "OK"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Persist interval (seconds)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Phone page"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Port for Switch 2 Porter gRPC (h2c) and the NUP endpoint. Recommended default: 6677; must match the NUP patcher tool and not collide with other services."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Port for the phone page and local API. Recommended default: 6678; must differ from the gRPC port."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "RAM cache"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "REACHABLE (UNSAFE)"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Reachable hosts"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -196,7 +227,43 @@ msgid "Refresh log"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "No recent log entries"
+msgid "Reset database"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Restart"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "SQLite memory cache"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Save database now"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Security warning: Do not expose this OpenWrt router to the public internet for Zelda Notes unless the firmware is patched against the critical pre-login uhttpd/ubus root vulnerability (GHSA-788h-w5m4-j5xv / CVE-2026-53921, CVSS 9.8). Fixed in OpenWrt 25.12.7+ (or uhttpd >= 2026.11.05~93b05e0b); OpenWrt 24.10 and older have no fix, and changing the admin password does not mitigate it."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Service"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Service configuration"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Start"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Status"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Stop"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -204,54 +271,39 @@ msgid "Time"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Level"
+msgid "Turn the local Zelda Notes server on or off. Disabled by default on install; enabling is refused unless Nintendo servers are blocked first."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Message"
-msgstr ""
-
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid ""
-"porter.local resolves to 127.0.0.1 (console loopback); move it from "
-"block_domain to spoof_domain in luci-app-switch2-block."
-msgstr ""
-
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid ""
-"Add 'list spoof_domain porter.local' to luci-app-switch2-block (not "
-"block_domain) and listen on 0.0.0.0 or the spoof IP."
-msgstr ""
-
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid ""
-"luci-app-switch2-block is not active. Enable 'Auto DNS mapping' below (or "
-"set Switch 2 DNS to this router); the phone page also works at "
-"http://<lan_ip>:6678/."
-msgstr ""
-
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid ""
-"Auto DNS mapping is off and luci-app-switch2-block is not active. Enable "
-"'Auto DNS mapping' below or install luci-app-switch2-block."
+msgid "URL scheme returned for uploads. Recommended: https; http is unencrypted and only for local testing."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Add porter.local to switch2-block spoof_domain and reload DNS? The LuCI "
-"page may briefly disconnect."
+msgid "Upload URL scheme"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Configure switch2-block DNS"
+msgid "With luci-app-switch2-block active, %s is served only on the dedicated DNS channel bound to Switch 2. Other devices (including this PC) use the router default DNS; open the phone page via the router IP (e.g. <lan_ip>) instead."
 msgstr ""
 
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid "luci-app-switch2-block is not installed on this router."
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Without luci-app-switch2-block, map the NUP endpoint domain to this router via dnsmasq (recommended: enabled). Automatically deferred when switch2-block is active."
 msgstr ""
 
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid "luci-app-switch2-block is installed but disabled. Enable it first."
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; %s is mapped in the router default DNS and resolves for all devices using this router as DNS."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Zelda Notes"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Zelda Notes only needs LAN access from the Switch 2 and phone. Keep LuCI/SSH and ports %s/%s off the WAN; use a VPN for remote access instead."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "auto (router LAN IP)"
 msgstr ""
 
 #: root/usr/libexec/rpcd/nx2-zeldanotes
@@ -259,81 +311,25 @@ msgid "luci-app-switch2-block has no valid spoof_ip. Configure it first."
 msgstr ""
 
 #: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid "porter.local added to switch2-block spoof_domain; DNS service reloaded."
+msgid "luci-app-switch2-block is installed but disabled. Enable it first."
 msgstr ""
 
 #: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid "porter.local is already in switch2-block spoof_domain; no changes needed."
+msgid "luci-app-switch2-block is not active. Enable 'Auto DNS mapping' below (or set Switch 2 DNS to this router); the phone page also works at http://<lan_ip>:6678/."
 msgstr ""
 
 #: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid ""
-"Failed to update switch2-block configuration; the previous configuration "
-"was restored."
+msgid "luci-app-switch2-block is not installed on this router."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"With luci-app-switch2-block active, porter.local is served only on the "
-"dedicated DNS channel bound to Switch 2. Other devices (including this PC) "
-"use the router default DNS; open the phone page via the router IP "
-"(e.g. <lan_ip>) instead."
+msgid "running (PID %s)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Without luci-app-switch2-block, there is no separate Switch 2 DNS channel; "
-"porter.local is mapped in the router default DNS and resolves for all "
-"devices using this router as DNS."
+msgid "stopped"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Not checked"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "BLOCKED"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "REACHABLE (UNSAFE)"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Nintendo servers"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Check Nintendo servers"
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Reachable hosts"
-msgstr ""
-
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid ""
-"Nintendo servers are reachable from this router. Enabling the plugin is "
-"blocked: a patched Switch 2 connecting to Nintendo may receive a system "
-"update or have the homebrew entry point banned. Block Nintendo servers "
-"first with luci-app-switch2-block or the latest AdGuard Home."
-msgstr ""
-
-#: root/usr/libexec/rpcd/nx2-zeldanotes
-msgid "Nintendo servers are blocked; the plugin may be enabled."
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Security warning: Do not expose this OpenWrt router to the public internet "
-"for Zelda Notes unless the firmware is patched against the critical pre-login "
-"uhttpd/ubus root vulnerability (GHSA-788h-w5m4-j5xv / CVE-2026-53921, CVSS "
-"9.8). Fixed in OpenWrt 25.12.7+ (or uhttpd >= 2026.11.05~93b05e0b); OpenWrt "
-"24.10 and older have no fix, and changing the admin password does not mitigate it."
-msgstr ""
-
-#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid ""
-"Zelda Notes only needs LAN access from the Switch 2 and phone. Keep "
-"LuCI/SSH and ports 6677/6678 off the WAN; use a VPN for remote access instead."
+msgid "unsaved changes"
 msgstr ""

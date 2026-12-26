@@ -31,8 +31,8 @@
 ## 前置条件
 
 1. **已阻断 Switch 2 连接任天堂服务器（安全前提，不可跳过）**：安装并配置 `luci-app-switch2-block`，或使用最新版 AdGuard Home 在「过滤器」→「已阻止的服务」中勾选屏蔽任天堂服务（详见顶部警告）。此步未完成前，插件会拒绝启用。
-2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点已指向 `porter.local:6677`；NUP 修改属于 PC 侧一次性动作，可使用本仓库附带的 `tools/zn-nup-patcher/ZnNupPatcher.exe`，详见下文「NUP 改造小工具」）。
-3. 完成 `porter.local` 解析到路由器本机 IP：
+2. Switch 2 已运行打好 NUP 的 OoT 1.1.1（NUP 端点默认指向 `porter.local:6677`，也可自定义域名与端口，须与插件设置一致；NUP 修改属于 PC 侧一次性动作，可使用本仓库附带的 `tools/zn-nup-patcher/ZnNupPatcher.exe`，详见下文「NUP 改造小工具」与「自定义 NUP 端点域名与端口」）。
+3. 完成所选端点域名（默认 `porter.local`）解析到路由器本机 IP：
    - 使用 `luci-app-switch2-block` 时配置 `list spoof_domain 'porter.local'`、`option spoof_ip '<路由器 IP>'`；若检测到 `switch2-block` 已启用但缺少该条，可在插件 LuCI 页面点击「一键配置 switch2-block DNS」自动补齐；
    - 使用 AdGuard Home 阻断时，在「过滤器」→「已阻止的服务」中勾选任天堂服务，并添加 `porter.local` 指向路由器的本地 DNS 重写（或让主机 DNS 走路由器 dnsmasq 并启用本插件 `dns_spoof=1`）；
    - 两者都不装时，保持本插件 `dns_spoof=1`（默认），并让 Switch 2 使用路由器作为 DNS（见下文）。
@@ -151,13 +151,16 @@ config service 'main'
 	option enabled '1'
 	option listen_addr '0.0.0.0'
 	option advertise_host ''          # 留空自动用 LAN IP；用 spoof_domain 时可填 porter.local
-	option grpc_port '6677'
+	option nup_domain 'porter.local'  # 模拟 NUP 端点域名，须与 NUP 改造工具一致
+	option grpc_port '6677'           # 模拟 NUP 端点端口 (gRPC h2c)
 	option http_port '6678'
 	option data_dir '/etc/nx2-zeldanotes'  # 小闪存建议指向 USB 挂载点
+	option db_cache_memory '1'        # SQLite 缓存到内存，定期持久化
+	option db_flush_sec '300'         # 持久化间隔（秒，30-3600）
 	option static_dir '/usr/share/nx2-zeldanotes/static'
 	option max_msg_mb '8'             # 1..64
 	option upload_scheme 'https'      # https|http
-	option dns_spoof '1'              # 无 switch2-block 时自动映射 porter.local
+	option dns_spoof '1'              # 无 switch2-block 时自动映射 nup_domain
 ```
 
 ### 设置项说明、推荐默认值与保存时校验
@@ -169,18 +172,36 @@ config service 'main'
 | `enabled` | `0`（安装后默认关闭） | 开关本机服务；设为 `1` 前必须通过任天堂服务器阻断预检 | 布尔值 + 阻断预检 |
 | `listen_addr` | `0.0.0.0` | 监听 IPv4；`0.0.0.0` 覆盖 LAN IP 与 spoof IP | 合法 IPv4；非 `0.0.0.0` 时必须是路由器本机 IP |
 | `advertise_host` | 留空（自动用 LAN IP） | 写入上传 URL / 手机页链接；配 `spoof_domain` 时可填 `porter.local`（注意：此时 PC 无法通过该链接打开手机页，详见下文） | 合法主机名或本机 IPv4；拒绝 `0.0.0.0`、`127.0.0.1`、`localhost` |
-| `grpc_port` | `6677` | Switch 2 Porter gRPC(h2c) 端口 | `1024-65535`，与 `http_port` 不同，不与系统保留端口或被占用端口冲突 |
+| `nup_domain` | `porter.local` | 模拟 NUP 端点域名，须与 NUP 改造工具填写的域名一致；DNS 映射、阻断预检白名单与一键配置均跟随该域名 | 合法 DNS 域名（含点），拒绝 IP / `localhost`；`nup_domain:grpc_port` 总长 ≤ 35 字节 |
+| `grpc_port` | `6677` | 模拟 NUP 端点端口，Switch 2 Porter gRPC(h2c) 端口 | `1024-65535`，与 `http_port` 不同，不与系统保留端口或被占用端口冲突；与 `nup_domain` 合计 ≤ 35 字节 |
 | `http_port` | `6678` | 手机页与本地 API 端口 | 同上 |
-| `data_dir` | `/etc/nx2-zeldanotes` | SQLite 与照片目录；数据量大建议 USB 挂载点 | 绝对路径、禁 `..`、禁只读系统目录（`/rom`、`/proc`、`/sys`、`/dev`、`/usr`），父目录可写；位于闪存时提示改用 USB |
+| `data_dir` | `/etc/nx2-zeldanotes` | SQLite 持久快照与照片目录；数据量大建议 USB 挂载点 | 绝对路径、禁 `..`、禁只读系统目录（`/rom`、`/proc`、`/sys`、`/dev`、`/usr`），父目录可写；位于闪存时提示改用 USB |
+| `db_cache_memory` | `1`（启用） | SQLite 数据库常驻内存，定期原子持久化到 `data_dir/zeldanotes.db`；设为 `0` 回退旧版磁盘 WAL 模式 | 布尔值 |
+| `db_flush_sec` | `300` | 内存数据库快照落盘间隔（秒）；正常停止服务或点「立即保存数据库」时也会落盘 | `30-3600` |
 | `max_msg_mb` | `8` | gRPC 单消息上限（1–64 MB） | `1-64`；超过 32 提示内存风险 |
 | `upload_scheme` | `https` | 上传 URL 协议 | 仅 `https`/`http`；选 `http` 提示未加密 |
-| `dns_spoof` | `1`（启用） | 无 `switch2-block` 时用 dnsmasq 映射 `porter.local`；`switch2-block` 生效时自动让位 | 布尔值 |
+| `dns_spoof` | `1`（启用） | 无 `switch2-block` 时用 dnsmasq 映射 `nup_domain`；`switch2-block` 生效时自动让位 | 布尔值 |
 
 - 服务端 `--config <file>` 读取 UCI；命令行单项参数可覆盖。
 - `enabled=0` 时 init 直接返回；`conffiles` 保护配置在升级时不被覆盖。
 - 手机页：`http://<advertise_host 或 LAN IP>:6678/`；电脑请用路由器真实 IP 打开，例如 `http://192.168.10.51:6678/`。LuCI 页面上的「Phone page」链接依次取 `advertise_host`、非通配 `listen_addr`、路由器 LAN IP（`network.lan.ipaddr`）、当前 LuCI 主机名，不会显示 `http://0.0.0.0:6678/`。
 - LuCI DNS 自检会从 Switch 2 实际使用的解析器（`switch2-block.global.spoof_ip`、`redirect_dns`、LAN IP 或本机 dnsmasq）探测 `porter.local`，要求解析到本机非回环 IP（解析到 `127.0.0.1` 会提示把域名放到 `spoof_domain` 而非 `block_domain`）。
-- **一键配置 `switch2-block` DNS**：当检测到 `luci-app-switch2-block` 已安装且启用、但 `spoof_domain` 中缺少 `porter.local` 时，DNS 警告区会显示「一键配置 switch2-block DNS」按钮。点击后仅执行幂等的 `uci add_list switch2-block.global.spoof_domain=porter.local` + `uci commit switch2-block`，随后 reload `switch2-block`（会短暂重启 dnsmasq/uhttpd/firewall，LuCI 页面可能瞬断）。执行前自动备份 `/etc/config/switch2-block` 到 `/tmp/switch2-block.nx2-zeldanotes.bak.<时间戳>`，失败时自动回滚；不会删除用户已有条目，卸载本插件时也不会改动 `switch2-block` 配置。
+- **一键配置 `switch2-block` DNS**：当检测到 `luci-app-switch2-block` 已安装且启用、但 `spoof_domain` 中缺少当前 `nup_domain` 时，DNS 警告区会显示「一键配置 switch2-block DNS」按钮。点击后仅执行幂等的 `uci add_list switch2-block.global.spoof_domain=<nup_domain>` + `uci commit switch2-block`，随后 reload `switch2-block`（会短暂重启 dnsmasq/uhttpd/firewall，LuCI 页面可能瞬断）。执行前自动备份 `/etc/config/switch2-block` 到 `/tmp/switch2-block.nx2-zeldanotes.bak.<时间戳>`，失败时自动回滚；不会删除用户已有条目，卸载本插件时也不会改动 `switch2-block` 配置。
+
+### 自定义 NUP 端点域名与端口
+
+NUP 改造工具与插件按同一对「域名 + 端口」工作，默认为 `porter.local:6677`：
+
+1. 在 `ZnNupPatcher.exe` 中填写「NUP 端点域名」与「NUP 端点端口」（或命令行 `--domain zn.local --port 7788` / `--host zn.local:7788`）；因游戏 NUP 的字符串槽只有 **35 字节**，`域名:端口` 总长不得超过 35 字节，工具会实时校验并拒绝过长端点。
+2. 在插件 LuCI 中把「NUP 端点域名」设为相同域名、`grpc_port` 设为相同端口（保存时会做同样的 35 字节校验）。服务端监听该端口，DNS 自动映射、`switch2-block` 一键配置、LuCI DNS 自检和任天堂阻断预检白名单均跟随 `nup_domain`。
+3. 若使用 `switch2-block` 的 `spoof_domain` 或 AdGuard Home 本地重写，请同步把新域名加入对应配置；`porter.local` 之外的新域名不会被误判为需阻断的任天堂域名。
+
+### SQLite 内存缓存与定期持久化
+
+默认 `db_cache_memory=1`：服务端把 SQLite 数据库加载/创建在内存中（`journal_mode=MEMORY`、`synchronous=OFF`），游戏事件、轨迹、存档快照等写入**完全不产生 WAL 写盘**；每 `db_flush_sec`（默认 300 秒）用 SQLite backup API 原子写入 `data_dir/zeldanotes.db`（先写 `.flush.tmp` 再 `os.replace`，单文件、无 `-wal`/`-shm` 残留），服务正常停止或点击LuCI「立即保存数据库」时也会立即落盘；LuCI「导出数据库」会先触发一次落盘。
+
+- **数据丢失窗口**：若路由器突然断电/死机，最多丢失最近 `db_flush_sec` 秒内写入内存的数据库记录；调小间隔可降低损失，但会增加写盘频率。对数据安全性要求更高时，可设 `db_cache_memory=0` 回退旧版磁盘 WAL 模式。
+- **非数据库文件**：上传的照片、日报等二进制文件仍直接写入 `data_dir`，不受此开关影响。
 
 ### `porter.local` 只对 Switch 2 生效吗？PC 如何打开手机页？
 
@@ -246,14 +267,16 @@ config service 'main'
 - 成品 `dist/ZnNupPatcher.exe` 为**单一应用程序**，不包含 .NET 运行库（需系统已安装 **.NET 8 Desktop Runtime x64**）；纯托管实现，内置 ZBIC ↔ zstd 与 LZ4 编解码，无需 Python / native DLL。
 - **版本无关**：不硬编码单一版本偏移，沿 `endpoint 字符串 VA → text 段 ADRP+ADD → data 段 ADRP+LDR 指针槽 → TLS 标志字节` 的 AArch64 引用链自动定位，同时支持 base 与 update 两个 pkg。
 - **安全约定**：原件始终只读；默认仅诊断/dry-run；只输出新文件 `<原名>_zn.nup`；写回后校验 TOC/记录/NSO 全部 SHA-256，并可开启整文件区间哈希 full-verify。
+- **自定义端点**：「NUP 端点域名」与「NUP 端点端口」可自由修改（须与插件配置一致，`域名:端口` ≤ 35 字节）；内置规则与 `--host` / `--domain` / `--port` 均支持自定义端点并正确识别已改造状态。
 - 图形界面：选 NUP → 「只读诊断」→「生成新文件」；也支持同一 exe 的 `inspect` / `discover` / `patch` 命令行模式。
 - 详细用法、规则格式与重新编译方式见 `tools/zn-nup-patcher/README.md`。
 
 ## 本地验证（不需要 SDK / 路由器）
 
 ```sh
-bash scripts/check-nx2-zeldanotes-tree.sh   # 语法/版本/LF/素材/ACL/RPC 约定
-python3 tests/test_h2c_compat.py            # 5 项真实 h2c 协议回归
+bash scripts/check-nx2-zeldanotes-tree.sh   # 语法/版本/LF/素材/ACL/RPC 约定 + 全部回归
+python3 tests/test_h2c_compat.py            # 6 项真实 h2c 协议回归
+python3 tests/test_db_cache.py              # SQLite 内存缓存与原子落盘
 ```
 
 `tests/test_h2c_compat.py` 默认加载本包内随附的服务端与 `grpc_compat.py`，CI 可直接运行；可用 `ZN_SERVER` / `ZN_COMPAT` 环境变量指向其它副本。
@@ -267,7 +290,7 @@ python3 tests/test_h2c_compat.py            # 5 项真实 h2c 协议回归
 | `GetDocument .../dailyReport` | 本地无该文档，返回 gRPC `NOT_FOUND`（5）属预期：游戏随后调用 `IssueUploadUri` 上传日报；日志中的 `(absent -> gRPC NOT_FOUND, expected on first run)` 不是故障。 |
 | 全球统计 / 好友榜 / amiibo NFC | 任天堂云端与主机硬件功能，本地以替代数据实现。 |
 | 图鉴精度 / 原版素材 | 深层功能依赖 romfs 数据，需 PC 解包导出后导入。 |
-| 闪存磨损 | SQLite WAL 频繁写盘，建议把 `data_dir` 设为 USB 挂载点。 |
+| 闪存磨损 | 默认 `db_cache_memory=1` 已把 SQLite 放在内存并定期原子落盘，大幅减少 WAL 写盘；若关闭该选项（`db_cache_memory=0`）或上传照片量大，仍建议把 `data_dir` 设为 USB 挂载点。 |
 | 版权 | 见 `nx2-zeldanotes/NOTICE.txt`（内置 Ocarina Atlas 数据版权声明）；UI 素材公开再分发前需确认权利。 |
 
 ## 与上游的关系

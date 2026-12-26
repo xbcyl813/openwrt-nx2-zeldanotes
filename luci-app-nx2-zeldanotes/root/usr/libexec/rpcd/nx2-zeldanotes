@@ -23,16 +23,19 @@ PIDFILE = "/var/run/nx2-zeldanotes.pid"
 LOCAL_DNS_CONF = "/tmp/dnsmasq.d/nx2-zeldanotes.conf"
 BLOCK_CONF = "/etc/config/switch2-block"
 BLOCK_INIT = "/etc/init.d/switch2-block"
-PORTER_DOMAIN = "porter.local"
+NUP_ENDPOINT_MAX_BYTES = 35  # NUP ro string slot; keep in sync with ZnNupPatcher Endpoint.cs
 
 # key -> (type, range_or_choices)
 FIELDS = {
     "enabled": ("bool", None),
     "listen_addr": ("ip", None),
     "advertise_host": ("host", None),
+    "nup_domain": ("host", None),
     "grpc_port": ("port", (1024, 65535)),
     "http_port": ("port", (1024, 65535)),
     "data_dir": ("path", None),
+    "db_cache_memory": ("bool", None),
+    "db_flush_sec": ("int", (30, 3600)),
     "max_msg_mb": ("int", (1, 64)),
     "upload_scheme": ("choice", ("https", "http")),
     "dns_spoof": ("bool", None),
@@ -58,11 +61,11 @@ PRIO_LEVEL = {
 
 HINTS = {
     "block_domain": (
-        "porter.local resolves to 127.0.0.1 (console loopback); move it from "
+        "%s resolves to 127.0.0.1 (console loopback); move it from "
         "block_domain to spoof_domain in luci-app-switch2-block."
     ),
     "spoof_domain": (
-        "Add 'list spoof_domain porter.local' to luci-app-switch2-block "
+        "Add 'list spoof_domain %s' to luci-app-switch2-block "
         "(not block_domain) and listen on 0.0.0.0 or the spoof IP."
     ),
     "no_block": (
@@ -83,10 +86,10 @@ HINTS = {
         "luci-app-switch2-block has no valid spoof_ip. Configure it first."
     ),
     "block_configured": (
-        "porter.local added to switch2-block spoof_domain; DNS service reloaded."
+        "%s added to switch2-block spoof_domain; DNS service reloaded."
     ),
     "block_no_change": (
-        "porter.local is already in switch2-block spoof_domain; no changes needed."
+        "%s is already in switch2-block spoof_domain; no changes needed."
     ),
     "block_failed": (
         "Failed to update switch2-block configuration; the previous configuration was restored."
@@ -101,6 +104,17 @@ HINTS = {
         "Nintendo servers are blocked; the plugin may be enabled."
     ),
 }
+DOMAIN_HINTS = frozenset(("block_domain", "spoof_domain", "block_configured", "block_no_change"))
+
+
+def porter_domain(cfg=None):
+    """Configured NUP endpoint domain (defaults to porter.local)."""
+    return str((cfg or {}).get("nup_domain") or "porter.local")
+
+
+def hint(key, cfg=None):
+    s = HINTS[key]
+    return s % porter_domain(cfg) if key in DOMAIN_HINTS else s
 
 
 def run(cmd, timeout=5):
@@ -252,8 +266,9 @@ def _uci_list(package, section, option):
     return val.split() if val else []
 
 
-def block_dns_state():
-    """Inspect whether luci-app-switch2-block can serve porter.local."""
+def block_dns_state(cfg=None):
+    """Inspect whether luci-app-switch2-block can serve the configured NUP endpoint domain."""
+    domain = porter_domain(cfg)
     installed = os.path.isfile(BLOCK_CONF)
     enabled = _uci_get("switch2-block", "global", "enabled") == "1"
     spoof = _uci_list("switch2-block", "global", "spoof_domain")
@@ -262,17 +277,18 @@ def block_dns_state():
     return {
         "installed": installed,
         "enabled": enabled,
-        "in_spoof_domain": PORTER_DOMAIN in spoof,
-        "in_block_domain": PORTER_DOMAIN in block,
+        "domain": domain,
+        "in_spoof_domain": domain in spoof,
+        "in_block_domain": domain in block,
         "spoof_ip": spoof_ip,
-        "needs_config": installed and enabled and (PORTER_DOMAIN not in spoof),
+        "needs_config": installed and enabled and (domain not in spoof),
     }
 
 
-def _local_dns_target():
+def _local_dns_target(domain="porter.local"):
     try:
         with open(LOCAL_DNS_CONF, encoding="utf-8") as f:
-            m = re.search(r"^address=/porter\.local/(\S+)", f.read(), re.M)
+            m = re.search(r"^address=/%s/(\S+)" % re.escape(domain), f.read(), re.M)
             return m.group(1) if m else ""
     except OSError:
         return ""
@@ -284,8 +300,9 @@ def dns_check(cfg):
     # (/tmp/dnsmasq.d/nx2-zeldanotes.conf) when switch2-block is absent.
     # Probe all plausible resolvers and require an answer pointing back to
     # this router: 127.0.0.1 is the console's own loopback, never our server.
+    domain = porter_domain(cfg)
     block = _block_switch2_enabled()
-    local_target = _local_dns_target()
+    local_target = _local_dns_target(domain)
     resolvers = []
     cmds = [["uci", "-q", "get", "network.lan.ipaddr"]]
     if block:
@@ -311,7 +328,7 @@ def dns_check(cfg):
     local_ips = local_ipv4s()
     all_ips, answers, raw, used = [], [], "", ""
     for resolver in resolvers:
-        out = run(["nslookup", "porter.local", resolver])
+        out = run(["nslookup", domain, resolver])
         raw = out[-600:]
         ips = _parse_nslookup_ips(out)
         for ip in ips:
@@ -323,19 +340,19 @@ def dns_check(cfg):
             break
     ok = bool(answers)
     if ok:
-        hint = ""
+        hint_text = ""
     elif any(ipaddress.ip_address(ip).is_loopback for ip in all_ips):
-        hint = HINTS["block_domain"]
+        hint_text = hint("block_domain", cfg)
     elif block:
-        hint = HINTS["spoof_domain"]
+        hint_text = hint("spoof_domain", cfg)
     elif local_target:
-        hint = HINTS["no_block"]
+        hint_text = HINTS["no_block"]
     else:
-        hint = HINTS["dns_spoof_off"]
-    return {"ok": ok, "answers": answers, "raw": raw, "hint": hint,
-            "resolver": used, "local_ips": sorted(local_ips),
+        hint_text = HINTS["dns_spoof_off"]
+    return {"ok": ok, "answers": answers, "raw": raw, "hint": hint_text,
+            "domain": domain, "resolver": used, "local_ips": sorted(local_ips),
             "switch2_block": block, "local_dns_target": local_target,
-            "block_state": block_dns_state()}
+            "block_state": block_dns_state(cfg)}
 
 
 def db_info(cfg):
@@ -408,6 +425,18 @@ def validate_updates(updates, current=None):
 
     if merged["grpc_port"] == merged["http_port"]:
         raise ValueError("grpc_port and http_port must differ")
+
+    domain = str(merged["nup_domain"]).strip().lower()
+    if "nup_domain" in clean:
+        if not HOSTNAME_RE.match(domain) or "." not in domain or len(domain) > 253 or \
+                re.fullmatch(r"\d+(?:\.\d+){3}", domain) or domain in ("localhost", "0.0.0.0", "127.0.0.1"):
+            raise ValueError("invalid nup_domain: use a DNS domain name such as porter.local")
+        clean["nup_domain"] = domain
+        merged["nup_domain"] = domain
+    endpoint = "%s:%d" % (domain, int(merged["grpc_port"]))
+    if len(endpoint.encode("utf-8")) > NUP_ENDPOINT_MAX_BYTES:
+        raise ValueError("NUP endpoint %s exceeds %d bytes; shorten nup_domain" %
+                         (endpoint, NUP_ENDPOINT_MAX_BYTES))
 
     # Safety gate: refuse to enable if Nintendo servers are reachable from
     # this router (protects a patched Switch 2 from updates / bans).
@@ -517,18 +546,20 @@ def _restore_block_conf(backup):
 
 
 def configure_block_dns(args=None):
-    """Opt-in one-click helper: add porter.local to switch2-block spoof_domain.
+    """Opt-in one-click helper: add the configured NUP endpoint domain to switch2-block spoof_domain.
 
     Only touches switch2-block.global.spoof_domain (add_list, idempotent), backs
     up the file first, and rolls back on failure. Never deletes user entries.
     """
-    state = block_dns_state()
+    cfg = uci_config.load(CONF)
+    domain = porter_domain(cfg)
+    state = block_dns_state(cfg)
     if not state["installed"]:
         return {"ok": False, "error": HINTS["block_not_installed"], "state": state}
     if not state["enabled"]:
         return {"ok": False, "error": HINTS["block_disabled"], "state": state}
     if state["in_spoof_domain"]:
-        return {"ok": True, "changed": False, "error": HINTS["block_no_change"],
+        return {"ok": True, "changed": False, "error": hint("block_no_change", cfg),
                 "state": state}
     try:
         ipaddress.IPv4Address(state["spoof_ip"])
@@ -539,28 +570,39 @@ def configure_block_dns(args=None):
     backup = os.path.join(BACKUP_DIR, "switch2-block.nx2-zeldanotes.bak.%d" % ts)
     shutil.copy2(BLOCK_CONF, backup)
     rc, out = run_rc(["uci", "-q", "add_list",
-                      "switch2-block.global.spoof_domain=" + PORTER_DOMAIN])
+                      "switch2-block.global.spoof_domain=" + domain])
     if rc != 0:
         _restore_block_conf(backup)
         return {"ok": False, "error": HINTS["block_failed"], "detail": out,
-                "state": block_dns_state()}
+                "state": block_dns_state(cfg)}
     rc, out = run_rc(["uci", "commit", "switch2-block"])
     if rc != 0:
         _restore_block_conf(backup)
         return {"ok": False, "error": HINTS["block_failed"], "detail": out,
-                "state": block_dns_state()}
+                "state": block_dns_state(cfg)}
     run_rc([BLOCK_INIT, "reload"], timeout=30)
-    new_state = block_dns_state()
+    new_state = block_dns_state(cfg)
     if not new_state["in_spoof_domain"]:
         _restore_block_conf(backup)
         return {"ok": False, "error": HINTS["block_failed"],
-                "state": block_dns_state()}
+                "state": block_dns_state(cfg)}
     return {"ok": True, "changed": True, "backup": backup, "state": new_state}
 
 
 def check_nintendo_block(args=None):
     """Run the pre-enable Nintendo blocking verification on demand."""
     return _decorate_block(nintendo_block_check.check_block(cache=True))
+
+
+def _flush_db(cfg):
+    """Ask the running server to persist its in-memory SQLite snapshot."""
+    url = "http://127.0.0.1:%d/api/flush" % int(cfg["http_port"])
+    try:
+        req = urllib.request.Request(url, data=b"", method="POST")
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
 
 
 def action(args):
@@ -571,13 +613,20 @@ def action(args):
     if op in ("start", "stop", "restart"):
         out = run([INIT, op])
         return {"ok": True, "op": op, "output": out}
+    if op == "flush_db":
+        if not pid():
+            return {"ok": False, "error": "service is not running"}
+        return _flush_db(cfg)
     if op == "export_db":
+        # Flush first so the backup always includes the latest RAM transactions.
+        if pid():
+            _flush_db(cfg)
         if not os.path.isfile(db):
             return {"ok": False, "error": "database not found"}
         ts = int(time.time())
         files = []
-        # In WAL mode the -wal/-shm files hold the latest transactions; copy
-        # them alongside the main DB so the backup is usable.
+        # In legacy disk-WAL mode the -wal/-shm files hold recent transactions;
+        # copy them alongside the main DB so the backup is usable.
         for suffix in ("", "-wal", "-shm"):
             src = db + suffix
             if os.path.isfile(src):
@@ -590,7 +639,7 @@ def action(args):
         if pid():
             run([INIT, "stop"])
         ts = int(time.time())
-        for suffix in ("", "-wal", "-shm"):
+        for suffix in ("", "-wal", "-shm", ".flush.tmp"):
             src = db + suffix
             if os.path.exists(src):
                 os.replace(src, src + ".bak.%d" % ts)

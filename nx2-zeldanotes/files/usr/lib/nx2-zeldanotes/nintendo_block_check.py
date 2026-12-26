@@ -99,12 +99,22 @@ def _uci_list(package, section, option):
     return val.split() if val else []
 
 
+def local_porter_domains():
+    """Domains that must never be treated as Nintendo hosts to block."""
+    ds = {PORTER_DOMAIN}
+    custom = _uci_get("nx2-zeldanotes", "main", "nup_domain").strip().lower()
+    if custom:
+        ds.add(custom)
+    return ds
+
+
 def domains():
     """Built-in Nintendo list merged with switch2-block UCI lists."""
     ds = list(NINTENDO_DOMAINS)
+    local = local_porter_domains()
     for opt in ("block_domain", "spoof_domain"):
         for d in _uci_list("switch2-block", "global", opt):
-            if d.lower() != PORTER_DOMAIN and d not in ds:
+            if d.lower() not in local and d not in ds:
                 ds.append(d)
     return ds
 
