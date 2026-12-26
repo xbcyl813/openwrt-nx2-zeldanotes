@@ -34,7 +34,7 @@ def main():
         os.makedirs(data_dir, exist_ok=True)
         zns.DATA_DIR = data_dir
         zns.DB_CACHE_MEMORY = True
-        zns.DB_FLUSH_SEC = 30
+        zns.DB_FLUSH_MIN = 1
         reset()
 
         # 1. Writes stay in RAM: no DB file until flush.
@@ -105,21 +105,21 @@ def main():
             web.shutdown()
         print("PASS 5: /api/db reports memory mode and POST /api/flush persists immediately")
 
-        # 6. Custom interval: 0 disables automatic flush but keeps manual save.
-        assert zns.normalize_flush_sec(0) == 0
-        assert zns.normalize_flush_sec(10) == 10
-        assert zns.normalize_flush_sec(300) == 300
-        assert zns.normalize_flush_sec(86400) == 86400
-        assert zns.normalize_flush_sec(5) == 10
-        assert zns.normalize_flush_sec(999999) == 86400
-        assert zns.normalize_flush_sec("bogus") == 300
-        zns.DB_FLUSH_SEC = 0
+        # 6. Custom interval in minutes: 0 disables automatic flush, min 1 minute.
+        assert zns.normalize_flush_min(0) == 0
+        assert zns.normalize_flush_min(1) == 1
+        assert zns.normalize_flush_min(5) == 5
+        assert zns.normalize_flush_min(1440) == 1440
+        assert zns.normalize_flush_min(-1) == 1
+        assert zns.normalize_flush_min(99999) == 1440
+        assert zns.normalize_flush_min("bogus") == 5
+        zns.DB_FLUSH_MIN = 0
         zns.kv_set("manual-only", {"on": True})
-        assert zns.db_info()["flush_sec"] == 0
+        assert zns.db_info()["flush_min"] == 0
         assert zns.db_flush() is True
         reset()
         assert zns.kv_get("manual-only") == {"on": True}
-        print("PASS 6: custom flush interval accepts 0 (manual only) and 10-86400 seconds")
+        print("PASS 6: custom flush interval accepts 0 (manual only) and 1-1440 minutes")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("ALL PASS")

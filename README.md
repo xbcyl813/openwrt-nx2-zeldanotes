@@ -156,7 +156,7 @@ config service 'main'
 	option http_port '6678'
 	option data_dir '/etc/nx2-zeldanotes'  # 小闪存建议指向 USB 挂载点
 	option db_cache_memory '1'        # SQLite 缓存到内存，定期持久化
-	option db_flush_sec '300'         # 持久化间隔（秒，0=仅手动，或 10-86400）
+	option db_flush_min '5'           # 持久化间隔（分钟，0=仅手动，或 1-1440）
 	option static_dir '/usr/share/nx2-zeldanotes/static'
 	option max_msg_mb '8'             # 1..64
 	option upload_scheme 'https'      # https|http
@@ -177,7 +177,7 @@ config service 'main'
 | `http_port` | `6678` | 手机页与本地 API 端口 | 同上 |
 | `data_dir` | `/etc/nx2-zeldanotes` | SQLite 持久快照与照片目录；数据量大建议 USB 挂载点 | 绝对路径、禁 `..`、禁只读系统目录（`/rom`、`/proc`、`/sys`、`/dev`、`/usr`），父目录可写；位于闪存时提示改用 USB |
 | `db_cache_memory` | `1`（启用） | SQLite 数据库常驻内存，定期原子持久化到 `data_dir/zeldanotes.db`；设为 `0` 回退旧版磁盘 WAL 模式 | 布尔值 |
-| `db_flush_sec` | `300` | 内存数据库快照落盘间隔（秒），可自定义；`0` 表示关闭定时落盘（仅手动 / 正常停止时保存）；正常停止服务或点「立即保存数据库」时也会落盘 | `0` 或 `10-86400`；修改后服务自动重载生效 |
+| `db_flush_min` | `5` | 内存数据库快照落盘间隔（分钟），可自定义；`0` 表示关闭定时落盘（仅手动 / 正常停止时保存）；正常停止服务或点「立即保存数据库」时也会落盘 | `0` 或 `1-1440`；修改后服务自动重载生效 |
 | `max_msg_mb` | `8` | gRPC 单消息上限（1–64 MB） | `1-64`；超过 32 提示内存风险 |
 | `upload_scheme` | `https` | 上传 URL 协议 | 仅 `https`/`http`；选 `http` 提示未加密 |
 | `dns_spoof` | `1`（启用） | 无 `switch2-block` 时用 dnsmasq 映射 `nup_domain`；`switch2-block` 生效时自动让位 | 布尔值 |
@@ -198,10 +198,10 @@ NUP 改造工具与插件按同一对「域名 + 端口」工作，默认为 `po
 
 ### SQLite 内存缓存与定期持久化
 
-默认 `db_cache_memory=1`：服务端把 SQLite 数据库加载/创建在内存中（`journal_mode=MEMORY`、`synchronous=OFF`），游戏事件、轨迹、存档快照等写入**完全不产生 WAL 写盘**；每 `db_flush_sec`（默认 300 秒，可自定义为 `0` 或 `10-86400` 秒）用 SQLite backup API 原子写入 `data_dir/zeldanotes.db`（先写 `.flush.tmp` 再 `os.replace`，单文件、无 `-wal`/`-shm` 残留），服务正常停止或点击LuCI「立即保存数据库」时也会立即落盘；LuCI「导出数据库」会先触发一次落盘。修改间隔后 procd 自动重载服务，无需手动重启。
+默认 `db_cache_memory=1`：服务端把 SQLite 数据库加载/创建在内存中（`journal_mode=MEMORY`、`synchronous=OFF`），游戏事件、轨迹、存档快照等写入**完全不产生 WAL 写盘**；每 `db_flush_min`（默认 5 分钟，可自定义为 `0` 或 `1-1440` 分钟）用 SQLite backup API 原子写入 `data_dir/zeldanotes.db`（先写 `.flush.tmp` 再 `os.replace`，单文件、无 `-wal`/`-shm` 残留），服务正常停止或点击LuCI「立即保存数据库」时也会立即落盘；LuCI「导出数据库」会先触发一次落盘。修改间隔后 procd 自动重载服务，无需手动重启。
 
-- **自定义落盘间隔**：在 LuCI「服务配置 → 持久化间隔（秒）」直接修改（或 UCI `option db_flush_sec`）；设为 `0` 可完全关闭定时落盘，仅在你点「立即保存数据库」、导出数据库或正常停止服务时写盘。命令行也可用 `--db-flush-sec` 覆盖。
-- **数据丢失窗口**：若路由器突然断电/死机，最多丢失最近 `db_flush_sec` 秒内写入内存的数据库记录（设为 `0` 时则丢失自上次手动保存以来的全部内存记录）；调小间隔可降低损失，但会增加写盘频率。对数据安全性要求更高时，可设 `db_cache_memory=0` 回退旧版磁盘 WAL 模式。
+- **自定义落盘间隔**：在 LuCI「服务配置 → 持久化间隔（分钟）」直接修改（或 UCI `option db_flush_min`）；最小 1 分钟，设为 `0` 可完全关闭定时落盘，仅在你点「立即保存数据库」、导出数据库或正常停止服务时写盘。命令行也可用 `--db-flush-min` 覆盖。
+- **数据丢失窗口**：若路由器突然断电/死机，最多丢失最近 `db_flush_min` 分钟内写入内存的数据库记录（设为 `0` 时则丢失自上次手动保存以来的全部内存记录）；调小间隔可降低损失，但会增加写盘频率。对数据安全性要求更高时，可设 `db_cache_memory=0` 回退旧版磁盘 WAL 模式。
 - **非数据库文件**：上传的照片、日报等二进制文件仍直接写入 `data_dir`，不受此开关影响。
 
 ### `porter.local` 只对 Switch 2 生效吗？PC 如何打开手机页？

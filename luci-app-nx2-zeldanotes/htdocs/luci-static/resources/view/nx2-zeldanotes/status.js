@@ -180,18 +180,18 @@ return view.extend({
 
 		f = s.option(form.Flag, 'db_cache_memory', _('SQLite memory cache'));
 		f.default = '1';
-		f.description = _('Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_sec of data may be lost on sudden power loss.');
+		f.description = _('Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_min minutes of data may be lost on sudden power loss.');
 
-		f = s.option(form.Value, 'db_flush_sec', _('Persist interval (seconds)'));
-		f.datatype = 'range(0,86400)';
-		f.default = '300';
+		f = s.option(form.Value, 'db_flush_min', _('Persist interval (minutes)'));
+		f.datatype = 'range(0,1440)';
+		f.default = '5';
 		f.validate = function(self, val) {
 			var n = Number(val);
-			if (!/^\d+$/.test(String(val).trim()) || (n !== 0 && (n < 10 || n > 86400)))
-				return _('Must be 0 (manual only) or 10-86400 seconds');
+			if (!/^\d+$/.test(String(val).trim()) || n < 0 || n > 1440)
+				return _('Must be 0 (manual only) or 1-1440 minutes');
 			return true;
 		};
-		f.description = _('How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 10-86400 seconds). Also flushed on clean shutdown or via "Save database now".');
+		f.description = _('How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 1-1440 minutes). Also flushed on clean shutdown or via "Save database now".');
 
 		f = s.option(form.Value, 'max_msg_mb', _('Max gRPC message (MB)'));
 		f.datatype = 'range(1,64)';
@@ -210,7 +210,7 @@ return view.extend({
 
 		m.save = function() {
 			var keys = [ 'enabled', 'listen_addr', 'advertise_host', 'nup_domain', 'grpc_port',
-				'http_port', 'data_dir', 'db_cache_memory', 'db_flush_sec', 'max_msg_mb',
+				'http_port', 'data_dir', 'db_cache_memory', 'db_flush_min', 'max_msg_mb',
 				'upload_scheme', 'dns_spoof' ];
 			var vals = {};
 			for (var i = 0; i < keys.length; i++) {

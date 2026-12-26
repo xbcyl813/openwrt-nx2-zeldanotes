@@ -111,7 +111,7 @@ msgid "Host placed in upload URLs and the phone page link. Leave empty (recommen
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 10-86400 seconds). Also flushed on clean shutdown or via \"Save database now\"."
+msgid "How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 1-1440 minutes). Also flushed on clean shutdown or via \"Save database now\"."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -119,7 +119,7 @@ msgid "IPv4 address to bind. 0.0.0.0 listens on every interface (recommended; co
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_sec of data may be lost on sudden power loss."
+msgid "Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_min minutes of data may be lost on sudden power loss."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -151,7 +151,7 @@ msgid "Move the current database to a backup and start fresh?"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Must be 0 (manual only) or 10-86400 seconds"
+msgid "Must be 0 (manual only) or 1-1440 minutes"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -195,7 +195,7 @@ msgid "OK"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Persist interval (seconds)"
+msgid "Persist interval (minutes)"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js

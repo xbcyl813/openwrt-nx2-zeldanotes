@@ -115,16 +115,16 @@ msgid "Host placed in upload URLs and the phone page link. Leave empty (recommen
 msgstr "写入上传 URL 与手机页面链接的主机名。留空（推荐默认）时自动使用路由器 LAN IP；若使用 switch2-block 的 spoof_domain，可填 porter.local。注意：启用 switch2-block 后 porter.local 仅在 Switch 2 上可解析，PC 无法通过此链接打开手机页。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 10-86400 seconds). Also flushed on clean shutdown or via \"Save database now\"."
-msgstr "内存 SQLite 快照写入数据目录的间隔（0 = 仅手动保存，或 10-86400 秒）。正常停止服务或点击「立即保存数据库」时也会落盘。"
+msgid "How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 1-1440 minutes). Also flushed on clean shutdown or via \"Save database now\"."
+msgstr "内存 SQLite 快照写入数据目录的间隔（分钟，0 = 仅手动保存，或 1-1440 分钟，默认 5）。正常停止服务或点击「立即保存数据库」时也会落盘。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "IPv4 address to bind. 0.0.0.0 listens on every interface (recommended; covers both LAN IP and spoof IP)."
 msgstr "服务绑定的 IPv4 地址。0.0.0.0 监听所有网卡（推荐默认，可同时响应 LAN IP 与 spoof IP）。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_sec of data may be lost on sudden power loss."
-msgstr "将 SQLite 数据库缓存在内存中并定期持久化快照，避免每次游戏事件都写 WAL；突然断电最多丢失 db_flush_sec 秒内的数据。"
+msgid "Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_min minutes of data may be lost on sudden power loss."
+msgstr "将 SQLite 数据库缓存在内存中并定期持久化快照，避免每次游戏事件都写 WAL；突然断电最多丢失 db_flush_min 分钟内的数据。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Level"
@@ -155,8 +155,8 @@ msgid "Move the current database to a backup and start fresh?"
 msgstr "将当前数据库备份后重新开始？"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Must be 0 (manual only) or 10-86400 seconds"
-msgstr "只能是 0（仅手动保存）或 10-86400 秒"
+msgid "Must be 0 (manual only) or 1-1440 minutes"
+msgstr "只能是 0（仅手动保存）或 1-1440 分钟"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "NOT RESOLVED"
@@ -199,8 +199,8 @@ msgid "OK"
 msgstr "正常"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "Persist interval (seconds)"
-msgstr "持久化间隔（秒）"
+msgid "Persist interval (minutes)"
+msgstr "持久化间隔（分钟）"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Phone page"

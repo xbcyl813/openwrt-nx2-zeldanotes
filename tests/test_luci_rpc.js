@@ -73,7 +73,7 @@ const confirm = () => true;
 const sample = {
 	enabled: '1', listen_addr: '0.0.0.0', advertise_host: 'porter.local',
 	nup_domain: 'porter.local', grpc_port: '6677', http_port: '6678',
-	data_dir: '/etc/nx2-zeldanotes', db_cache_memory: '1', db_flush_sec: '300',
+	data_dir: '/etc/nx2-zeldanotes', db_cache_memory: '1', db_flush_min: '5',
 	max_msg_mb: '8', upload_scheme: 'https', dns_spoof: '1'
 };
 const status = {
@@ -125,13 +125,13 @@ function walk(node, cb) {
 		if (!o.description || o.default === undefined)
 			throw new Error('option ' + k + ' missing description or default');
 	}
-	const flushOpt = mapInstance.options.db_flush_sec;
-	for (const v of ['0', '10', '300', '86400'])
+	const flushOpt = mapInstance.options.db_flush_min;
+	for (const v of ['0', '1', '5', '1440'])
 		if (flushOpt.validate(flushOpt, v) !== true)
-			throw new Error('db_flush_sec should accept ' + v);
-	for (const v of ['5', '86401', '-1', 'abc', ''])
+			throw new Error('db_flush_min should accept ' + v);
+	for (const v of ['-1', '1441', 'abc', ''])
 		if (flushOpt.validate(flushOpt, v) === true)
-			throw new Error('db_flush_sec should reject ' + v);
+			throw new Error('db_flush_min should reject ' + v);
 
 	const fallbackStatus = {
 		running: true, pid: '123', dns: { ok: true, answers: [], hint: '' },

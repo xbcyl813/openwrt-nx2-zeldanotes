@@ -121,7 +121,7 @@ def main():
             "\toption data_dir '%s'" % data_dir3,
             "\toption static_dir '%s'" % STATIC,
             "\toption db_cache_memory '1'",
-            "\toption db_flush_sec '30'",
+            "\toption db_flush_min '1'",
             "\toption upload_scheme 'http'",
             "",
         ]))
@@ -131,7 +131,7 @@ def main():
         wait_http(http_port3)
         with urllib.request.urlopen("http://127.0.0.1:%d/api/db" % http_port3, timeout=3) as r:
             db = json.loads(r.read().decode("utf-8"))
-        assert db["mode"] == "memory" and db["flush_sec"] == 30, db
+        assert db["mode"] == "memory" and db["flush_min"] == 1, db
         req = urllib.request.Request("http://127.0.0.1:%d/api/flush" % http_port3,
                                      data=b"", method="POST")
         with urllib.request.urlopen(req, timeout=3) as r:

@@ -16,7 +16,7 @@ DEFAULTS = {
     "http_port": 6678,
     "data_dir": "/etc/nx2-zeldanotes",
     "db_cache_memory": 1,
-    "db_flush_sec": 300,
+    "db_flush_min": 5,
     "static_dir": "/usr/share/nx2-zeldanotes/static",
     "max_msg_mb": 8,
     "upload_scheme": "https",
