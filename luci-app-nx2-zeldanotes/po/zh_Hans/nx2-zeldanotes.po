@@ -115,8 +115,8 @@ msgid "Host placed in upload URLs and the phone page link. Leave empty (recommen
 msgstr "写入上传 URL 与手机页面链接的主机名。留空（推荐默认）时自动使用路由器 LAN IP；若使用 switch2-block 的 spoof_domain，可填 porter.local。注意：启用 switch2-block 后 porter.local 仅在 Switch 2 上可解析，PC 无法通过此链接打开手机页。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "How often the in-memory SQLite snapshot is written to the data directory (30-3600 seconds). Also flushed on clean shutdown or via \"Save database now\"."
-msgstr "内存 SQLite 快照写入数据目录的间隔（30-3600 秒）。正常停止服务或点击「立即保存数据库」时也会落盘。"
+msgid "How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 10-86400 seconds). Also flushed on clean shutdown or via \"Save database now\"."
+msgstr "内存 SQLite 快照写入数据目录的间隔（0 = 仅手动保存，或 10-86400 秒）。正常停止服务或点击「立即保存数据库」时也会落盘。"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "IPv4 address to bind. 0.0.0.0 listens on every interface (recommended; covers both LAN IP and spoof IP)."
@@ -153,6 +153,10 @@ msgstr "内容"
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Move the current database to a backup and start fresh?"
 msgstr "将当前数据库备份后重新开始？"
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Must be 0 (manual only) or 10-86400 seconds"
+msgstr "只能是 0（仅手动保存）或 10-86400 秒"
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "NOT RESOLVED"

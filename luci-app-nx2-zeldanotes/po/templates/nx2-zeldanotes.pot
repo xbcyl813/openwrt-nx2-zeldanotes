@@ -111,7 +111,7 @@ msgid "Host placed in upload URLs and the phone page link. Leave empty (recommen
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
-msgid "How often the in-memory SQLite snapshot is written to the data directory (30-3600 seconds). Also flushed on clean shutdown or via \"Save database now\"."
+msgid "How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 10-86400 seconds). Also flushed on clean shutdown or via \"Save database now\"."
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
@@ -148,6 +148,10 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
 msgid "Move the current database to a backup and start fresh?"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js
+msgid "Must be 0 (manual only) or 10-86400 seconds"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/nx2-zeldanotes/status.js

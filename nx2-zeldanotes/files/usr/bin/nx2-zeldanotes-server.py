@@ -93,10 +93,11 @@ def jval(v):
 # Persistent state lives in data/zeldanotes.db.  With DB_CACHE_MEMORY=1 (default)
 # the active database is :memory: (journal_mode=MEMORY, synchronous=OFF): every
 # game event stays in RAM and a consistent snapshot is written atomically to
-# data/zeldanotes.db every DB_FLUSH_SEC seconds, on clean shutdown, or on demand
-# via POST /api/flush.  At most DB_FLUSH_SEC seconds of data can be lost on a
-# sudden power cut; uploaded photos / reports are still written directly to disk.
-# With DB_CACHE_MEMORY=0 the legacy on-disk WAL mode is used instead.
+# data/zeldanotes.db every DB_FLUSH_SEC seconds (0 = manual only), on clean
+# shutdown, or on demand via POST /api/flush.  At most DB_FLUSH_SEC seconds of
+# data can be lost on a sudden power cut; uploaded photos / reports are still
+# written directly to disk.  With DB_CACHE_MEMORY=0 the legacy on-disk WAL mode
+# is used instead.
 # Small JSON documents keep their old names as keys in `kv`; events / trail /
 # stages / flag bit snapshots and bit-level flag changes have their own tables.
 # Old *.json / events.jsonl files are imported once by db_bootstrap().
@@ -121,6 +122,17 @@ CREATE INDEX IF NOT EXISTS idx_flag_changes_ts ON flag_changes(ts);
 
 def disk_db_path():
     return os.path.join(DATA_DIR, "zeldanotes.db")
+
+
+def normalize_flush_sec(value):
+    """Normalize the periodic snapshot interval: 0 = manual only, else 10..86400 s."""
+    try:
+        sec = int(value)
+    except (TypeError, ValueError):
+        return 300
+    if sec == 0:
+        return 0
+    return max(10, min(86400, sec))
 
 
 def db():
@@ -1196,7 +1208,7 @@ def main():
     p.add_argument("--db-cache-memory", type=int, default=None, choices=(0, 1),
                    help="1 (default): SQLite in RAM with periodic snapshot; 0: on-disk WAL")
     p.add_argument("--db-flush-sec", type=int, default=None,
-                   help="seconds between RAM SQLite snapshots (30-3600, default 300)")
+                   help="seconds between RAM SQLite snapshots (0 = manual only, or 10-86400, default 300)")
     a = p.parse_args()
 
     # UCI is the single source of truth; explicit CLI flags override it.
@@ -1217,8 +1229,8 @@ def main():
     a.max_msg_mb = a.max_msg_mb if a.max_msg_mb is not None else int(cfg["max_msg_mb"])
     DB_CACHE_MEMORY = bool(a.db_cache_memory if a.db_cache_memory is not None
                            else int(cfg.get("db_cache_memory", 1)))
-    DB_FLUSH_SEC = max(30, min(3600, int(a.db_flush_sec if a.db_flush_sec is not None
-                                         else cfg.get("db_flush_sec", 300))))
+    DB_FLUSH_SEC = normalize_flush_sec(a.db_flush_sec if a.db_flush_sec is not None
+                                       else cfg.get("db_flush_sec", 300))
     endpoint = "%s:%d" % (a.nup_domain, a.port_service)
     if len(endpoint.encode("utf-8")) > 35:
         raise ValueError("NUP endpoint %s exceeds 35 bytes; shorten nup_domain" % endpoint)
@@ -1269,9 +1281,10 @@ def main():
     server.start()
     web = http.server.ThreadingHTTPServer((a.host, a.port_report), Http)
     threading.Thread(target=web.serve_forever, daemon=True).start()
-    say("ready", "gRPC(h2c) on %s:%d, NUP endpoint %s, HTTP on %s:%d (phone page /), upload host %s, data %s, db=%s(flush %ds)"
+    say("ready", "gRPC(h2c) on %s:%d, NUP endpoint %s, HTTP on %s:%d (phone page /), upload host %s, data %s, db=%s(flush %s)"
         % (a.host, a.port_service, endpoint, a.host, a.port_report, adv, DATA_DIR,
-           "memory" if DB_CACHE_MEMORY else "disk_wal", DB_FLUSH_SEC))
+           "memory" if DB_CACHE_MEMORY else "disk_wal",
+           "manual" if DB_FLUSH_SEC == 0 else "%ds" % DB_FLUSH_SEC))
     stop_event = threading.Event()
 
     def _on_signal(signum, frame):
@@ -1282,8 +1295,8 @@ def main():
     try:
         last_flush = time.time()
         while not stop_event.is_set():
-            stop_event.wait(min(30, DB_FLUSH_SEC))
-            if DB_CACHE_MEMORY and time.time() - last_flush >= DB_FLUSH_SEC:
+            stop_event.wait(min(10, DB_FLUSH_SEC) if DB_FLUSH_SEC > 0 else 30)
+            if DB_CACHE_MEMORY and DB_FLUSH_SEC > 0 and time.time() - last_flush >= DB_FLUSH_SEC:
                 try:
                     if db_flush():
                         print("[%s] db_flush   snapshot saved to %s" %

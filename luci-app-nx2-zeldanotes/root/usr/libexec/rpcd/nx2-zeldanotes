@@ -35,7 +35,7 @@ FIELDS = {
     "http_port": ("port", (1024, 65535)),
     "data_dir": ("path", None),
     "db_cache_memory": ("bool", None),
-    "db_flush_sec": ("int", (30, 3600)),
+    "db_flush_sec": ("int", (0, 86400)),
     "max_msg_mb": ("int", (1, 64)),
     "upload_scheme": ("choice", ("https", "http")),
     "dns_spoof": ("bool", None),
@@ -399,6 +399,8 @@ def validate_updates(updates, current=None):
             v = int(v)
             if spec and not (spec[0] <= v <= spec[1]):
                 raise ValueError("%s out of range (%d-%d)" % (k, spec[0], spec[1]))
+            if k == "db_flush_sec" and v != 0 and not (10 <= v <= 86400):
+                raise ValueError("db_flush_sec must be 0 (manual only) or 10-86400 seconds")
         elif kind == "choice":
             if v not in spec:
                 raise ValueError("invalid %s" % k)

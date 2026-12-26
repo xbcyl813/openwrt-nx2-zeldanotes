@@ -183,9 +183,15 @@ return view.extend({
 		f.description = _('Keep the SQLite database in RAM and persist a snapshot periodically. Avoids WAL writes on every game event; at most db_flush_sec of data may be lost on sudden power loss.');
 
 		f = s.option(form.Value, 'db_flush_sec', _('Persist interval (seconds)'));
-		f.datatype = 'range(30,3600)';
+		f.datatype = 'range(0,86400)';
 		f.default = '300';
-		f.description = _('How often the in-memory SQLite snapshot is written to the data directory (30-3600 seconds). Also flushed on clean shutdown or via "Save database now".');
+		f.validate = function(self, val) {
+			var n = Number(val);
+			if (!/^\d+$/.test(String(val).trim()) || (n !== 0 && (n < 10 || n > 86400)))
+				return _('Must be 0 (manual only) or 10-86400 seconds');
+			return true;
+		};
+		f.description = _('How often the in-memory SQLite snapshot is written to the data directory (0 = manual only, or 10-86400 seconds). Also flushed on clean shutdown or via "Save database now".');
 
 		f = s.option(form.Value, 'max_msg_mb', _('Max gRPC message (MB)'));
 		f.datatype = 'range(1,64)';

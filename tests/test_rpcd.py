@@ -326,9 +326,12 @@ def main():
                                    "db_cache_memory": True, "db_flush_sec": 120})
     assert clean["nup_domain"] == "zn.local" and clean["db_cache_memory"] == 1
     assert clean["db_flush_sec"] == 120, clean
+    for good in (0, 10, 86400):
+        assert rpcd.validate_updates({"db_flush_sec": good})["db_flush_sec"] == good
     for bad in ({"nup_domain": "localhost"}, {"nup_domain": "127.0.0.1"},
                 {"nup_domain": "192.168.10.1"}, {"nup_domain": "bad domain"},
-                {"nup_domain": "a" * 31}, {"db_flush_sec": 10}, {"db_flush_sec": 9999}):
+                {"nup_domain": "a" * 31}, {"db_flush_sec": 5}, {"db_flush_sec": -1},
+                {"db_flush_sec": 86401}):
         try:
             rpcd.validate_updates(bad)
         except ValueError:

@@ -125,6 +125,13 @@ function walk(node, cb) {
 		if (!o.description || o.default === undefined)
 			throw new Error('option ' + k + ' missing description or default');
 	}
+	const flushOpt = mapInstance.options.db_flush_sec;
+	for (const v of ['0', '10', '300', '86400'])
+		if (flushOpt.validate(flushOpt, v) !== true)
+			throw new Error('db_flush_sec should accept ' + v);
+	for (const v of ['5', '86401', '-1', 'abc', ''])
+		if (flushOpt.validate(flushOpt, v) === true)
+			throw new Error('db_flush_sec should reject ' + v);
 
 	const fallbackStatus = {
 		running: true, pid: '123', dns: { ok: true, answers: [], hint: '' },
